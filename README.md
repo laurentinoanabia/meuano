@@ -20,6 +20,22 @@ Tem tema **lilás** ou **rosa bebê**, modo claro e escuro, e funciona no comput
 | 📔 **Diário** | Registros com humor e gratidão, e um mapa de humor do ano inteiro |
 | ⚙️ **Configurações** | Nome, palavra e visão do ano, tema, áreas, backup e importação |
 
+## 🍑 Meu Treino (app de academia)
+
+Um app separado, na pasta `treino/`, que também se instala no celular e funciona offline.
+
+| Aba | O que faz |
+|---|---|
+| 🏠 **Hoje** | Treino do dia, semana de treinos, calorias, proteína, água, sono e atividades |
+| 🏋️‍♀️ **Treinar** | Ficha com 5 treinos (2 superiores, 3 inferiores, glúteo em todos os de inferiores). Durante o treino: peso e repetições por série, o que você fez da última vez, aviso ⬆️ para subir a carga e cronômetro de descanso |
+| 🍽️ **Comida** | Calorias, proteína, carboidrato e gordura por refeição, com metas diárias e água. Alimentos já registrados se preenchem sozinhos |
+| 🌙 **Sono** | Horário em que dormiu e acordou, qualidade e média da semana |
+| ☰ **Mais** | Atividades (caminhada, corrida, aulas…), histórico de treinos, orientações, metas, tema e backup |
+
+- **Com a pasta do projeto ou publicado:** abra `treino/index.html` (no GitHub Pages: `https://<seu-usuario>.github.io/meuano/treino/`).
+- **Arquivo único:** `meutreino.html`. Depois de mudar algo em `treino/`, rode `python3 ferramentas/gerar-treino-arquivo-unico.py`.
+- Os dados ficam em `localStorage` (chave `meutreino:dados`). Publicado no mesmo endereço, o app usa as mesmas cores do Meu Ano 2027.
+
 ## Como usar
 
 Não precisa instalar nada: é HTML, CSS e JavaScript puro.
