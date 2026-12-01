@@ -1,6 +1,6 @@
 // Service worker do Meu Treino: rede primeiro, cache como reserva (funciona offline).
-const CACHE = 'meutreino-v1';
-const ARQUIVOS = ['./', './index.html', './treino.css', './treino.js', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'meutreino-v2';
+const ARQUIVOS = ['./', './index.html', './treino.css', './treino.js', './telas.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
