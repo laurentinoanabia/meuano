@@ -523,7 +523,7 @@ input[type="checkbox"]:checked::after { content: '✓'; color: var(--on-primary)
 .vazio .btn { margin-top: 12px; }
 
 /* ---------- Formulários ---------- */
-input[type="text"], input[type="number"], input[type="date"], input[type="month"], input[type="email"], input:not([type]), select, textarea {
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], input[type="email"], input:not([type]), select, textarea {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
@@ -850,3 +850,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Agenda ---------- */
+.ag-item { border-left: 5px solid var(--cor); }
+.ag-item .check > span { display: block; }
+.ag-tipo { margin-right: 2px; }
+.ag-info { display: block; margin-top: 2px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.ag-item.feito .ag-info { text-decoration: none; }
+.ag-quando { flex-shrink: 0; }
+.ag-grade { align-items: start; }
+.ag-dia.hoje { border: 2px solid var(--primary); }
+.ag-passados summary { cursor: pointer; list-style: none; }
+.ag-passados summary::-webkit-details-marker { display: none; }
+.ag-passados summary h2 { display: inline; }
+.ag-passados summary::after { content: ' ▾'; color: var(--muted); }
+.ag-passados[open] summary::after { content: ' ▴'; }

@@ -127,6 +127,7 @@ function dadosPadrao() {
       metaLivros: 12,
       boasVindas: false,
       ultimoBackup: '',
+      agendaSemeada: '',
     },
     areas: AREAS_PADRAO.map((a) => ({ ...a, visao: '', notas: {} })),
     metas: [],
@@ -139,6 +140,7 @@ function dadosPadrao() {
     listas: { livros: [], filmes: [], viagens: [] },
     desejos: [],
     diario: [],
+    agenda: [],
   };
 }
 
@@ -165,6 +167,8 @@ function carregar() {
   D = mesclarPadrao(dadosPadrao(), dados || dadosPadrao());
   if (!Array.isArray(D.areas) || !D.areas.length) D.areas = dadosPadrao().areas;
   D.areas.forEach((a) => { a.notas = a.notas || {}; });
+  if (!Array.isArray(D.agenda)) D.agenda = [];
+  semearAgenda();
 }
 
 function salvar() {
@@ -176,6 +180,53 @@ function salvar() {
     if (typeof toast === 'function') toast('⚠️ Não foi possível salvar. O armazenamento pode estar cheio (fotos grandes?). Exporte um backup.');
     return false;
   }
+}
+
+/* ---------- Agenda ---------- */
+const TIPOS_AGENDA = {
+  prova: { e: '📝', t: 'Prova', cor: '#f4adc8' },
+  reposicao: { e: '🔁', t: 'Reposição', cor: '#f5bf9f' },
+  apresentacao: { e: '🎤', t: 'Apresentação', cor: '#c4b0f0' },
+  trabalho: { e: '📚', t: 'Trabalho', cor: '#a7c6ef' },
+  evento: { e: '🎉', t: 'Evento', cor: '#98dada' },
+  compromisso: { e: '📌', t: 'Compromisso', cor: '#d9cdef' },
+};
+function tipoAgenda(id) { return TIPOS_AGENDA[id] || TIPOS_AGENDA.compromisso; }
+
+// Compromissos já combinados, adicionados uma única vez em cada navegador.
+const SEMENTE_AGENDA = 'provas-dez-2026';
+const AGENDA_INICIAL = [
+  ['2026-12-04', 'Prova de História', 'prova'],
+  ['2026-12-07', 'Prova de Macroeconomia', 'prova'],
+  ['2026-12-07', 'Prova de Cálculo 2', 'prova'],
+  ['2026-12-09', 'Reposição de Macroeconomia', 'reposicao'],
+  ['2026-12-10', 'Prova de Estatística', 'prova'],
+  ['2026-12-11', 'Apresentações de História', 'apresentacao'],
+  ['2026-12-11', 'Reposição de Cálculo', 'reposicao'],
+  ['2026-12-11', 'Evento da Remo', 'evento'],
+];
+function semearAgenda() {
+  if (D.config.agendaSemeada === SEMENTE_AGENDA) return;
+  for (const [data, titulo, tipo] of AGENDA_INICIAL) {
+    if (!D.agenda.some((e) => e.data === data && e.titulo === titulo)) {
+      D.agenda.push({ id: uid(), titulo, tipo, data, hora: '', local: '', notas: '', feito: false });
+    }
+  }
+  D.config.agendaSemeada = SEMENTE_AGENDA;
+  salvar();
+}
+function ordemAgenda(a, b) {
+  return (a.data + (a.hora || '99')).localeCompare(b.data + (b.hora || '99'));
+}
+function diasAte(iso) {
+  return Math.round((lerISO(iso) - lerISO(hojeISO())) / 864e5);
+}
+function contagemAgenda(iso) {
+  const n = diasAte(iso);
+  if (n === 0) return 'Hoje';
+  if (n === 1) return 'Amanhã';
+  if (n === -1) return 'Ontem';
+  return n > 0 ? `em ${n} dias` : `há ${-n} dias`;
 }
 
 /* ---------- Regras de negócio ---------- */

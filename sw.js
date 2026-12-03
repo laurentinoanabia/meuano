@@ -1,5 +1,5 @@
 // Service worker simples: rede primeiro, cache como reserva (funciona offline).
-const CACHE = 'meuano2027-v1';
+const CACHE = 'meuano2027-v2';
 const ARQUIVOS = [
   './', './index.html', './css/styles.css',
   './js/core.js', './js/ui.js', './js/views.js', './js/views-extras.js', './js/app.js',

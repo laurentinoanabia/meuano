@@ -6,6 +6,7 @@
 const NAV = [
   { grupo: 'Meu ano', itens: [
     ['inicio', '🏠', 'Início'],
+    ['agenda', '📅', 'Agenda'],
     ['areas', '🌸', 'Áreas da vida'],
     ['metas', '🎯', 'Metas e objetivos'],
     ['habitos', '🔁', 'Hábitos'],
@@ -348,6 +349,25 @@ function abrirDesejo(d, areaId) {
   });
 }
 
+function abrirAgenda(e, dia) {
+  formModal({
+    titulo: e ? 'Editar compromisso' : '📅 Novo compromisso',
+    campos: [
+      { name: 'titulo', label: 'O quê', required: true, full: true, placeholder: 'Ex.: Prova de Estatística' },
+      { name: 'tipo', label: 'Tipo', type: 'select', padrao: 'prova', options: Object.entries(TIPOS_AGENDA).map(([v, t]) => ({ value: v, label: `${t.e} ${t.t}` })) },
+      { name: 'data', label: 'Dia', type: 'date', required: true, padrao: dia || hojeISO() },
+      { name: 'hora', label: 'Horário', type: 'time' },
+      { name: 'local', label: 'Local', placeholder: 'Ex.: Sala 204, CCSA' },
+      { name: 'notas', label: 'Anotações', type: 'textarea', full: true, rows: 3, placeholder: 'Conteúdo da prova, o que levar…' },
+    ],
+    valores: e || {},
+    aoSalvar: (x) => {
+      if (e) Object.assign(e, x); else D.agenda.push({ id: uid(), feito: false, ...x });
+    },
+    aoExcluir: e ? () => { D.agenda = D.agenda.filter((y) => y !== e); } : null,
+  });
+}
+
 function abrirDiario(e, dia) {
   formModal({
     titulo: e ? 'Editar registro' : '📔 Novo registro',
@@ -545,6 +565,9 @@ const ACOES = {
     salvar();
   },
 
+  novoAgenda: (ds) => abrirAgenda(null, ds.dia),
+  editarAgenda: (ds) => abrirAgenda(achar(D.agenda, ds.id)),
+
   novoDiario: (ds) => abrirDiario(null, ds.dia),
   editarDiario: (ds) => abrirDiario(achar(D.diario, ds.id)),
   diarioDia: (ds) => {
@@ -566,6 +589,7 @@ const ACOES = {
     if (!(await confirmar('Todos os seus dados serão apagados deste navegador. Recomendamos exportar um backup antes.', { botao: 'Apagar tudo' }))) return;
     D = dadosPadrao();
     D.config.boasVindas = true;
+    D.config.agendaSemeada = SEMENTE_AGENDA;
     salvar();
     aplicarTema();
     location.hash = '#inicio';
@@ -632,6 +656,13 @@ const MUDANCAS = {
     d.dataFeito = el.checked ? hojeISO() : '';
     mudou();
     if (d.feito) toast('🌈 Sonho realizado!', { texto: 'Levar ao mural', fn: () => ACOES.desejoAoMural({ id: d.id }) });
+  },
+  agenda: (el) => {
+    const e = achar(D.agenda, el.dataset.id);
+    if (!e) return;
+    e.feito = el.checked;
+    mudou();
+    if (e.feito) toast(`✅ ${esc(e.titulo)}: feito!`);
   },
   statusItem: (el) => {
     const i = achar(D.listas[el.dataset.lista], el.dataset.id);

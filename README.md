@@ -7,7 +7,8 @@ Tem tema **lilás** ou **rosa bebê**, modo claro e escuro, e funciona no comput
 
 | Página | O que faz |
 |---|---|
-| 🏠 **Início** | Saudação, palavra do ano, progresso do ano, foco do dia, hábitos de hoje, roda da vida, metas em andamento, objetivos do trimestre e últimos feitos |
+| 🏠 **Início** | Saudação, palavra do ano, progresso do ano, próximos compromissos, foco do dia, hábitos de hoje, roda da vida, metas em andamento, objetivos do trimestre e últimos feitos |
+| 📅 **Agenda** | Provas, reposições, apresentações, trabalhos e eventos organizados por dia, com horário, local, anotações, contagem regressiva e check de feito |
 | 🌸 **Áreas da vida** | 8 áreas (Saúde e corpo, Mente e emocional, Carreira e trabalho, Finanças, Relacionamentos e família, Aprendizado, Lazer e experiências, Espiritualidade e propósito). Cada uma tem visão, nota mensal de 1 a 10, metas, hábitos, sonhos e feitos |
 | 🎯 **Metas e objetivos** | Metas anuais medidas por número, por etapas ou como feito/não feito, mais objetivos por trimestre (T1 a T4) |
 | 🔁 **Hábitos** | Grade mensal estilo “não quebre a corrente”, com sequências 🔥, meta semanal e resumo do ano |
