@@ -48,7 +48,8 @@ Não precisa instalar nada: é HTML, CSS e JavaScript puro.
 
 ## Seus dados
 
-Tudo fica salvo **apenas no navegador** (localStorage), então nada vai para nenhum servidor.
+- **Pelo link do Claude:** os dados ficam guardados também na sua conta do Claude, numa parte privada que só você vê, e aparecem iguais em todos os aparelhos (iPad, celular, computador) em que você abrir o link logado na mesma conta. O selo ☁️ no menu mostra se está sincronizado. Quando o mesmo dado muda em dois aparelhos ao mesmo tempo, vale o que já está na nuvem, e uma cópia do aparelho fica guardada no navegador (`meuano2027:copia-antes-da-sinc`). Fotos maiores que 250 KB ficam só no aparelho.
+- **Fora do Claude** (GitHub Pages, app instalado, arquivo baixado): tudo fica salvo **apenas no navegador** (localStorage), então nada vai para nenhum servidor.
 
 - Use **Configurações → Exportar backup** com frequência. Se o arquivo não baixar, o backup aparece como texto para copiar. O site lembra você quando passar de 30 dias sem backup.
 - Para levar os dados para outro aparelho, exporte em um e use **Importar backup** no outro (escolhendo o arquivo ou colando o texto).
@@ -64,6 +65,7 @@ js/ui.js              modais, formulários e gráficos
 js/views.js           início, áreas, metas, hábitos, feitos, revisões e retrospectiva
 js/views-extras.js    finanças, listas, lista da vida, diário e configurações
 js/app.js             navegação, ações e formulários
+js/sinc.js            sincronização pela conta do Claude (quando aberto como artefato)
 sw.js                 funcionamento offline
 manifest.webmanifest  instalação como app (nome, ícones, atalhos)
 apple-touch-icon.png, icon-192.png, icon-512.png   ícones do app

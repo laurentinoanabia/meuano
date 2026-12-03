@@ -292,7 +292,9 @@ VIEWS.config = () => {
         </div>
         <div class="card">
           <h2 style="margin-bottom:8px">💾 Seus dados</h2>
-          <p class="muted pequeno">Tudo fica salvo <strong>apenas neste navegador</strong> (cerca de ${kb} KB usados). Faça backups com frequência e use “Importar” para levar seus dados a outro aparelho.</p>
+          <div data-selo-sinc style="margin-bottom:8px">${seloSinc()}</div>
+          ${SINC.col ? `<p class="muted pequeno">Seus dados ficam guardados <strong>na sua conta do Claude</strong> e aparecem iguais em qualquer aparelho em que você abrir este link logado na mesma conta (cerca de ${kb} KB). Só você vê esses dados. Mesmo assim, um backup de vez em quando é uma boa ideia.</p>`
+            : `<p class="muted pequeno">Aqui, tudo fica salvo <strong>apenas neste navegador</strong> (cerca de ${kb} KB usados). Para ter os mesmos dados em todos os aparelhos, abra o Meu Ano pelo link do Claude, logado na sua conta. Faça backups com frequência e use “Importar” para levar seus dados a outro aparelho.</p>`}
           <p class="pequeno" style="margin:8px 0 14px">Último backup: <strong>${c.ultimoBackup ? fmtData(c.ultimoBackup) : 'nunca'}</strong></p>
           <div class="acoes">
             <button class="btn primario" data-acao="exportar">⬇️ Exportar backup</button>
@@ -307,7 +309,7 @@ VIEWS.config = () => {
             <li><strong>iPhone (Safari):</strong> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.</li>
             <li><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app”.</li>
           </ol>
-          <p class="muted pequeno" style="margin-top:8px">O app guarda os dados separados deste lugar: use Exportar e Importar backup para levar seus dados para lá.</p>`}
+          <p class="muted pequeno" style="margin-top:8px">Atenção: o app instalado guarda os dados só no aparelho e <strong>não sincroniza</strong>. Para ter tudo igual no iPad, no celular e no computador, use o link do Claude. Para passar dados de um para o outro, use Exportar e Importar backup.</p>`}
         </div>
         <div class="card">
           <h2 style="margin-bottom:8px">🧪 Outros</h2>

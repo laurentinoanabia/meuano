@@ -396,8 +396,9 @@ function abrirArea(a) {
   });
 }
 
+let modalBoasVindas = null;
 function boasVindas() {
-  formModal({
+  modalBoasVindas = formModal({
     titulo: '🌸 Boas-vindas ao seu 2027!',
     intro: 'Este é o seu espaço para organizar todas as áreas da vida: metas, hábitos, conquistas e muito mais. Vamos começar?',
     botao: 'Começar ✨',

@@ -871,3 +871,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 }
 .passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+
+/* ---------- Sincronização ---------- */
+.sinc-rodape { margin-bottom: 8px; text-align: center; }
+.sinc-rodape:empty { display: none; }
+.selo-sinc { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 3px 10px; border-radius: 999px; background: var(--surface-2); }
+.selo-sinc[data-estado="ok"] { color: var(--ok); }
+.selo-sinc[data-estado="erro"] { color: var(--perigo); }

@@ -178,6 +178,7 @@ function carregar() {
 function salvar() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(D));
+    if (typeof agendarSinc === 'function') agendarSinc();
     return true;
   } catch (e) {
     console.error(e);

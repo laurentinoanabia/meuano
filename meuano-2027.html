@@ -891,6 +891,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 }
 .passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 
+/* ---------- Sincronização ---------- */
+.sinc-rodape { margin-bottom: 8px; text-align: center; }
+.sinc-rodape:empty { display: none; }
+.selo-sinc { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 3px 10px; border-radius: 999px; background: var(--surface-2); }
+.selo-sinc[data-estado="ok"] { color: var(--ok); }
+.selo-sinc[data-estado="erro"] { color: var(--perigo); }
+
 </style>
 </head>
 <body>
@@ -908,6 +915,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
       </a>
       <nav id="nav"></nav>
       <div class="sidebar-rodape">
+        <div class="sinc-rodape" data-selo-sinc></div>
         <button class="btn mini largo" data-acao="alternarModo">🌙 Claro / escuro</button>
       </div>
     </aside>
@@ -1099,6 +1107,7 @@ function carregar() {
 function salvar() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(D));
+    if (typeof agendarSinc === 'function') agendarSinc();
     return true;
   } catch (e) {
     console.error(e);
@@ -2439,7 +2448,9 @@ VIEWS.config = () => {
         </div>
         <div class="card">
           <h2 style="margin-bottom:8px">💾 Seus dados</h2>
-          <p class="muted pequeno">Tudo fica salvo <strong>apenas neste navegador</strong> (cerca de ${kb} KB usados). Faça backups com frequência e use “Importar” para levar seus dados a outro aparelho.</p>
+          <div data-selo-sinc style="margin-bottom:8px">${seloSinc()}</div>
+          ${SINC.col ? `<p class="muted pequeno">Seus dados ficam guardados <strong>na sua conta do Claude</strong> e aparecem iguais em qualquer aparelho em que você abrir este link logado na mesma conta (cerca de ${kb} KB). Só você vê esses dados. Mesmo assim, um backup de vez em quando é uma boa ideia.</p>`
+            : `<p class="muted pequeno">Aqui, tudo fica salvo <strong>apenas neste navegador</strong> (cerca de ${kb} KB usados). Para ter os mesmos dados em todos os aparelhos, abra o Meu Ano pelo link do Claude, logado na sua conta. Faça backups com frequência e use “Importar” para levar seus dados a outro aparelho.</p>`}
           <p class="pequeno" style="margin:8px 0 14px">Último backup: <strong>${c.ultimoBackup ? fmtData(c.ultimoBackup) : 'nunca'}</strong></p>
           <div class="acoes">
             <button class="btn primario" data-acao="exportar">⬇️ Exportar backup</button>
@@ -2454,7 +2465,7 @@ VIEWS.config = () => {
             <li><strong>iPhone (Safari):</strong> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.</li>
             <li><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app”.</li>
           </ol>
-          <p class="muted pequeno" style="margin-top:8px">O app guarda os dados separados deste lugar: use Exportar e Importar backup para levar seus dados para lá.</p>`}
+          <p class="muted pequeno" style="margin-top:8px">Atenção: o app instalado guarda os dados só no aparelho e <strong>não sincroniza</strong>. Para ter tudo igual no iPad, no celular e no computador, use o link do Claude. Para passar dados de um para o outro, use Exportar e Importar backup.</p>`}
         </div>
         <div class="card">
           <h2 style="margin-bottom:8px">🧪 Outros</h2>
@@ -2865,8 +2876,9 @@ function abrirArea(a) {
   });
 }
 
+let modalBoasVindas = null;
 function boasVindas() {
-  formModal({
+  modalBoasVindas = formModal({
     titulo: '🌸 Boas-vindas ao seu 2027!',
     intro: 'Este é o seu espaço para organizar todas as áreas da vida: metas, hábitos, conquistas e muito mais. Vamos começar?',
     botao: 'Começar ✨',
@@ -3204,6 +3216,275 @@ if (!D.config.boasVindas) {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+
+'use strict';
+/* =========================================================
+   Sincronização pela conta do Claude
+   Quando o site é aberto pelo link do Claude, os dados também ficam
+   guardados na conta (parte privada de cada pessoa) e aparecem iguais
+   em todos os aparelhos. Fora do Claude, tudo continua só no navegador.
+
+   Cada parte dos dados vira um documento ("k_metas", "k_agenda"…) e
+   cada foto do mural vira outro ("foto_<id>"). A junção é em três vias:
+   compara o que está no aparelho, o que está na nuvem e a última versão
+   que os dois tinham em comum; o lado que mudou vence.
+   ========================================================= */
+
+const SINC = {
+  estado: 'local', // local | conectando | ok | sincronizando | offline | erro
+  db: null,
+  col: null,
+  uid: null,
+  remoto: null, // id -> texto guardado na nuvem (null até a primeira leitura)
+  base: {}, // id -> hash da última versão em comum
+  timer: null,
+  rodando: false,
+  deNovo: false,
+  renderPendente: false,
+  avisos: new Set(),
+};
+const CHAVE_SINC = 'meuano2027:sinc';
+const LIMITE_DOC = 250000; // a nuvem aceita até 256 KiB por documento
+
+function hashTexto(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + ':' + s.length;
+}
+
+function chavesSinc() { return Object.keys(dadosPadrao()); }
+
+// O estado atual do aparelho, dividido em documentos.
+function partesLocais() {
+  const p = {};
+  for (const k of chavesSinc()) {
+    const v = k === 'feitos' ? (D.feitos || []).map((f) => (f.foto ? { ...f, foto: '@foto' } : f)) : D[k];
+    p['k_' + k] = JSON.stringify(v === undefined ? null : v);
+  }
+  for (const f of D.feitos || []) {
+    if (f.foto && f.foto !== '@foto') p['foto_' + f.id] = f.foto;
+  }
+  return p;
+}
+
+function lerBase() {
+  try {
+    const b = JSON.parse(localStorage.getItem(CHAVE_SINC) || 'null');
+    return b && b.uid === SINC.uid && b.base ? b.base : {};
+  } catch { return {}; }
+}
+function gravarBase() {
+  try { localStorage.setItem(CHAVE_SINC, JSON.stringify({ uid: SINC.uid, base: SINC.base })); } catch { /* sem acesso */ }
+}
+
+function mudarEstado(e) {
+  if (SINC.estado === e) return;
+  SINC.estado = e;
+  atualizarSeloSinc();
+}
+
+const TEXTO_SINC = {
+  local: ['💾', 'Só neste aparelho'],
+  conectando: ['⏳', 'Conectando à nuvem…'],
+  ok: ['☁️', 'Sincronizado'],
+  sincronizando: ['🔄', 'Sincronizando…'],
+  offline: ['📴', 'Sem conexão: salvando aqui'],
+  erro: ['⚠️', 'Erro ao sincronizar'],
+};
+function seloSinc() {
+  const [i, t] = TEXTO_SINC[SINC.estado] || TEXTO_SINC.local;
+  return `<span class="selo-sinc" data-estado="${SINC.estado}">${i} ${t}</span>`;
+}
+function atualizarSeloSinc() {
+  $$('[data-selo-sinc]').forEach((el) => { el.innerHTML = seloSinc(); });
+}
+
+function avisarUmaVez(chave, msg) {
+  if (SINC.avisos.has(chave)) return;
+  SINC.avisos.add(chave);
+  toast(msg);
+}
+
+// Chamado por salvar(): junta as mudanças e envia depois de uma pausa.
+function agendarSinc() {
+  if (!SINC.col || SINC.remoto === null) return;
+  clearTimeout(SINC.timer);
+  SINC.timer = setTimeout(sincronizar, 1200);
+}
+
+function aplicarRemoto(adotar) {
+  // adotar: id -> texto da nuvem (ou null quando a nuvem apagou)
+  const fotosAntes = {};
+  (D.feitos || []).forEach((f) => { if (f.foto && f.foto !== '@foto') fotosAntes[f.id] = f.foto; });
+  let mudouTema = false;
+  for (const [id, txt] of Object.entries(adotar)) {
+    if (!id.startsWith('k_') || txt === null) continue;
+    const k = id.slice(2);
+    try {
+      D[k] = JSON.parse(txt);
+      if (k === 'config') mudouTema = true;
+    } catch (e) { console.warn('Parte inválida vinda da nuvem', id, e); }
+  }
+  D = mesclarPadrao(dadosPadrao(), D);
+  // Dados vindos de outro aparelho: a tela de boas-vindas deste não é mais necessária.
+  if (adotar.k_config && typeof modalBoasVindas !== 'undefined' && modalBoasVindas && modalBoasVindas.isConnected) {
+    fecharModal(modalBoasVindas);
+    modalBoasVindas = null;
+  }
+  (D.feitos || []).forEach((f) => {
+    const id = 'foto_' + f.id;
+    if (id in adotar) f.foto = adotar[id] === null ? '' : adotar[id];
+    else if (f.foto === '@foto') f.foto = fotosAntes[f.id] || SINC.remoto[id] || '@foto';
+  });
+  try { localStorage.setItem(CHAVE, JSON.stringify(D)); } catch { /* cheio */ }
+  if (mudouTema) aplicarTema();
+  renderizarQuandoPuder();
+}
+
+function renderizarQuandoPuder() {
+  const ativo = document.activeElement;
+  const digitando = ativo && ativo.closest && ativo.closest('#main, #modais') && ativo.matches('input, textarea, select');
+  if (digitando || $('#modais').children.length) {
+    if (!SINC.renderPendente) {
+      SINC.renderPendente = true;
+      const tentar = () => {
+        const a = document.activeElement;
+        if ($('#modais').children.length || (a && a.closest && a.closest('#main') && a.matches('input, textarea, select'))) {
+          setTimeout(tentar, 800);
+          return;
+        }
+        SINC.renderPendente = false;
+        renderizar();
+      };
+      setTimeout(tentar, 800);
+    }
+    return;
+  }
+  renderizar();
+}
+
+async function sincronizar() {
+  if (!SINC.col || SINC.remoto === null) return;
+  if (SINC.rodando) { SINC.deNovo = true; return; }
+  SINC.rodando = true;
+  try {
+    const local = partesLocais();
+    const remoto = SINC.remoto;
+    const ids = new Set([...Object.keys(local), ...Object.keys(remoto)]);
+    const adotar = {};
+    const enviar = [];
+    const apagar = [];
+    const primeiraVez = !Object.keys(SINC.base).length;
+    let guardouCopia = false;
+
+    for (const id of ids) {
+      const L = id in local ? hashTexto(local[id]) : null;
+      const R = id in remoto ? hashTexto(remoto[id]) : null;
+      const B = SINC.base[id] ?? null;
+      if (L === R) { if (L !== null) SINC.base[id] = L; else delete SINC.base[id]; continue; }
+      if (R === B) {
+        // só o aparelho mudou
+        if (L === null) apagar.push(id); else enviar.push(id);
+      } else if (L === B) {
+        // só a nuvem mudou
+        adotar[id] = R === null ? null : remoto[id];
+      } else if (R === null) {
+        // novo no aparelho (ou apagado nos dois lados de formas diferentes)
+        enviar.push(id);
+      } else {
+        // os dois mudaram: a nuvem vence, mas guardamos uma cópia do aparelho
+        if (!guardouCopia && L !== null) {
+          try { localStorage.setItem('meuano2027:copia-antes-da-sinc', JSON.stringify(D)); } catch { /* cheio */ }
+          guardouCopia = true;
+        }
+        adotar[id] = remoto[id];
+      }
+    }
+
+    if (Object.keys(adotar).length) {
+      aplicarRemoto(adotar);
+      for (const [id, txt] of Object.entries(adotar)) {
+        if (txt === null) delete SINC.base[id]; else SINC.base[id] = hashTexto(txt);
+      }
+      if (primeiraVez) toast('☁️ Dados trazidos da sua conta do Claude');
+    }
+
+    if (enviar.length || apagar.length) {
+      mudarEstado('sincronizando');
+      for (const id of enviar) {
+        const txt = local[id];
+        if (txt.length > LIMITE_DOC) {
+          avisarUmaVez('grande-' + id, id.startsWith('foto_')
+            ? '📸 Uma foto é grande demais para sincronizar: ela fica só neste aparelho.'
+            : '⚠️ Uma parte dos dados ficou grande demais para sincronizar. Exporte um backup.');
+          continue;
+        }
+        await SINC.col.doc(id).set({ j: txt, em: Date.now() });
+        SINC.remoto[id] = txt;
+        SINC.base[id] = hashTexto(txt);
+      }
+      for (const id of apagar) {
+        await SINC.col.doc(id).delete();
+        delete SINC.remoto[id];
+        delete SINC.base[id];
+      }
+    }
+    gravarBase();
+    mudarEstado('ok');
+  } catch (e) {
+    console.error('Sincronização', e);
+    if (e && e.code === 'quota_exceeded') avisarUmaVez('cota', '⚠️ O espaço na nuvem acabou. Apague fotos antigas ou exporte um backup.');
+    mudarEstado(e && (e.code === 'unavailable') ? 'offline' : 'erro');
+  } finally {
+    SINC.rodando = false;
+    if (SINC.deNovo) { SINC.deNovo = false; agendarSinc(); }
+  }
+}
+
+async function iniciarSinc() {
+  if (!window.claude || typeof window.claude.use !== 'function') return; // fora do Claude
+  mudarEstado('conectando');
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  const uid = user ? await user.id() : null;
+  if (!db || !uid) { mudarEstado('local'); return; }
+  SINC.db = db;
+  SINC.uid = uid;
+  SINC.base = lerBase();
+  try {
+    SINC.col = db.collection('data/users/' + uid);
+  } catch (e) {
+    console.error(e);
+    mudarEstado('local');
+    return;
+  }
+
+  const espera = setTimeout(() => { if (SINC.remoto === null) mudarEstado('offline'); }, 10000);
+  SINC.col.onSnapshot((snap) => {
+    const m = {};
+    snap.docs.forEach((d) => {
+      const x = d.data();
+      if (x && typeof x.j === 'string') m[d.id] = x.j;
+    });
+    if (snap.metadata.fromCache && SINC.remoto === null) return; // espera a resposta da nuvem
+    clearTimeout(espera);
+    SINC.remoto = m;
+    if (snap.metadata.hasPendingWrites) return; // eco das nossas próprias gravações
+    sincronizar();
+  }, (e) => {
+    clearTimeout(espera);
+    console.error('Nuvem', e);
+    SINC.col = null;
+    mudarEstado(e && e.code === 'revoked' ? 'local' : 'erro');
+  });
+}
+
+iniciarSinc();
 
 </script>
 </body>
