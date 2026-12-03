@@ -6,6 +6,10 @@
   <title>Meu Ano 2027</title>
   <meta name="description" content="Organização pessoal para 2027: áreas da vida, metas, hábitos, feitos e muito mais.">
   <meta name="theme-color" content="#b39ae6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Meu Ano">
   
   
   
@@ -217,9 +221,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     justify-content: space-between;
     position: fixed;
     top: 0; left: 0; right: 0;
-    height: 58px;
-    padding: 0 10px;
-    padding-top: env(safe-area-inset-top);
+    height: calc(58px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
@@ -241,7 +244,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     background: rgba(30, 20, 50, 0.35);
     z-index: 55;
   }
-  .main { padding: 76px 16px 60px; }
+  .main { padding: calc(76px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .sidebar { padding-top: calc(22px + env(safe-area-inset-top, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   h1 { font-size: 1.55rem; }
 }
 
@@ -538,7 +542,7 @@ input[type="checkbox"]:checked::after { content: '✓'; color: var(--on-primary)
 .vazio .btn { margin-top: 12px; }
 
 /* ---------- Formulários ---------- */
-input[type="text"], input[type="number"], input[type="date"], input[type="month"], input[type="email"], input:not([type]), select, textarea {
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], input[type="email"], input:not([type]), select, textarea {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
@@ -614,7 +618,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 #toast {
   position: fixed;
   left: 50%;
-  bottom: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   transform: translate(-50%, 140%);
   background: var(--text);
   color: var(--bg);
@@ -866,6 +870,27 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* ---------- Agenda ---------- */
+.ag-item { border-left: 5px solid var(--cor); }
+.ag-item .check > span { display: block; }
+.ag-tipo { margin-right: 2px; }
+.ag-info { display: block; margin-top: 2px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.ag-item.feito .ag-info { text-decoration: none; }
+.ag-quando { flex-shrink: 0; }
+.ag-grade { align-items: start; }
+.ag-dia.hoje { border: 2px solid var(--primary); }
+.ag-passados summary { cursor: pointer; list-style: none; }
+.ag-passados summary::-webkit-details-marker { display: none; }
+.ag-passados summary h2 { display: inline; }
+.ag-passados summary::after { content: ' ▾'; color: var(--muted); }
+.ag-passados[open] summary::after { content: ' ▴'; }
+
+/* ---------- Instalado como app ---------- */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+}
+.passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+
 </style>
 </head>
 <body>
@@ -901,6 +926,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 
 const ANO = 2027;
 const CHAVE = 'meuano2027:dados';
+const URL_APP = 'https://laurentinoanabia.github.io/meuano/';
+function ehApp() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
 const PARTIDA = `${ANO - 1}-12`; // nota de "ponto de partida" da roda da vida
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -1023,6 +1052,7 @@ function dadosPadrao() {
       metaLivros: 12,
       boasVindas: false,
       ultimoBackup: '',
+      agendaSemeada: '',
     },
     areas: AREAS_PADRAO.map((a) => ({ ...a, visao: '', notas: {} })),
     metas: [],
@@ -1035,6 +1065,7 @@ function dadosPadrao() {
     listas: { livros: [], filmes: [], viagens: [] },
     desejos: [],
     diario: [],
+    agenda: [],
   };
 }
 
@@ -1061,6 +1092,8 @@ function carregar() {
   D = mesclarPadrao(dadosPadrao(), dados || dadosPadrao());
   if (!Array.isArray(D.areas) || !D.areas.length) D.areas = dadosPadrao().areas;
   D.areas.forEach((a) => { a.notas = a.notas || {}; });
+  if (!Array.isArray(D.agenda)) D.agenda = [];
+  semearAgenda();
 }
 
 function salvar() {
@@ -1072,6 +1105,53 @@ function salvar() {
     if (typeof toast === 'function') toast('⚠️ Não foi possível salvar. O armazenamento pode estar cheio (fotos grandes?). Exporte um backup.');
     return false;
   }
+}
+
+/* ---------- Agenda ---------- */
+const TIPOS_AGENDA = {
+  prova: { e: '📝', t: 'Prova', cor: '#f4adc8' },
+  reposicao: { e: '🔁', t: 'Reposição', cor: '#f5bf9f' },
+  apresentacao: { e: '🎤', t: 'Apresentação', cor: '#c4b0f0' },
+  trabalho: { e: '📚', t: 'Trabalho', cor: '#a7c6ef' },
+  evento: { e: '🎉', t: 'Evento', cor: '#98dada' },
+  compromisso: { e: '📌', t: 'Compromisso', cor: '#d9cdef' },
+};
+function tipoAgenda(id) { return TIPOS_AGENDA[id] || TIPOS_AGENDA.compromisso; }
+
+// Compromissos já combinados, adicionados uma única vez em cada navegador.
+const SEMENTE_AGENDA = 'provas-dez-2026';
+const AGENDA_INICIAL = [
+  ['2026-12-04', 'Prova de História', 'prova'],
+  ['2026-12-07', 'Prova de Macroeconomia', 'prova'],
+  ['2026-12-07', 'Prova de Cálculo 2', 'prova'],
+  ['2026-12-09', 'Reposição de Macroeconomia', 'reposicao'],
+  ['2026-12-10', 'Prova de Estatística', 'prova'],
+  ['2026-12-11', 'Apresentações de História', 'apresentacao'],
+  ['2026-12-11', 'Reposição de Cálculo', 'reposicao'],
+  ['2026-12-11', 'Evento da Remo', 'evento'],
+];
+function semearAgenda() {
+  if (D.config.agendaSemeada === SEMENTE_AGENDA) return;
+  for (const [data, titulo, tipo] of AGENDA_INICIAL) {
+    if (!D.agenda.some((e) => e.data === data && e.titulo === titulo)) {
+      D.agenda.push({ id: uid(), titulo, tipo, data, hora: '', local: '', notas: '', feito: false });
+    }
+  }
+  D.config.agendaSemeada = SEMENTE_AGENDA;
+  salvar();
+}
+function ordemAgenda(a, b) {
+  return (a.data + (a.hora || '99')).localeCompare(b.data + (b.hora || '99'));
+}
+function diasAte(iso) {
+  return Math.round((lerISO(iso) - lerISO(hojeISO())) / 864e5);
+}
+function contagemAgenda(iso) {
+  const n = diasAte(iso);
+  if (n === 0) return 'Hoje';
+  if (n === 1) return 'Amanhã';
+  if (n === -1) return 'Ontem';
+  return n > 0 ? `em ${n} dias` : `há ${-n} dias`;
 }
 
 /* ---------- Regras de negócio ---------- */
@@ -1541,6 +1621,7 @@ VIEWS.inicio = () => {
   const emAndamento = metas.filter((m) => progressoMeta(m) < 100).sort((a, b) => progressoMeta(b) - progressoMeta(a)).slice(0, 5);
   const ultimosFeitos = [...D.feitos].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 4);
   const habFeitos = D.habitos.filter((h) => h.registros[hoje]).length;
+  const proxAgenda = D.agenda.filter((e) => e.data >= hoje && !e.feito).sort(ordemAgenda).slice(0, 5);
 
   const anoTexto = pa.antes
     ? `Faltam <strong>${pa.faltam}</strong> ${pa.faltam === 1 ? 'dia' : 'dias'} para 2027 ✨`
@@ -1574,6 +1655,11 @@ VIEWS.inicio = () => {
     ${stat('🔁', `${habFeitos}/${D.habitos.length}`, 'hábitos feitos hoje')}
     ${stat('🏆', D.feitos.filter((f) => doAno(f.data)).length, 'feitos em 2027')}
   </section>
+
+  ${proxAgenda.length ? `<section class="card" style="margin-bottom:18px">
+    <div class="card-topo"><h2>📅 Próximos compromissos</h2><a href="#agenda" class="pequeno">ver agenda</a></div>
+    <ul class="lista">${proxAgenda.map((e) => itemAgenda(e, true)).join('')}</ul>
+  </section>` : ''}
 
   <section class="grid-2">
     <div class="card">
@@ -2232,6 +2318,48 @@ VIEWS.desejos = () => {
     </section>` : vazio('🌈', 'Escreva sem filtro: lugares, experiências, aprendizados, aventuras.', '<button class="btn primario" data-acao="novoDesejo">+ Adicionar sonho</button>')}`;
 };
 
+/* ================= Agenda ================= */
+function itemAgenda(e, comData = false) {
+  const t = tipoAgenda(e.tipo);
+  const info = [comData ? `${fmtData(e.data, { weekday: 'short', day: '2-digit', month: 'short' })}` : '', e.hora ? `🕐 ${esc(e.hora)}` : '', e.local ? `📍 ${esc(e.local)}` : ''].filter(Boolean).join(' · ');
+  return `<li class="ag-item ${e.feito ? 'feito' : ''}" style="--cor:${t.cor}">
+    <label class="check"><input type="checkbox" data-mudar="agenda" data-id="${e.id}" ${e.feito ? 'checked' : ''} aria-label="Marcar “${esc(e.titulo)}” como feito">
+      <span><span class="ag-tipo" title="${t.t}">${t.e}</span> ${esc(e.titulo)}${info ? `<small class="ag-info">${info}</small>` : ''}${e.notas ? `<small class="ag-info">${esc(e.notas)}</small>` : ''}</span></label>
+    ${comData ? `<span class="chip ag-quando" style="--cor:${t.cor}">${contagemAgenda(e.data)}</span>` : ''}
+    <button type="button" class="icon-btn mini" data-acao="editarAgenda" data-id="${e.id}" aria-label="Editar compromisso">✎</button>
+  </li>`;
+}
+
+VIEWS.agenda = () => {
+  const hoje = hojeISO();
+  const proximos = D.agenda.filter((e) => e.data >= hoje).sort(ordemAgenda);
+  const passados = D.agenda.filter((e) => e.data < hoje).sort(ordemAgenda).reverse();
+  const pendentes = proximos.filter((e) => !e.feito);
+  const provas = pendentes.filter((e) => e.tipo === 'prova' || e.tipo === 'reposicao').length;
+  const semana = pendentes.filter((e) => diasAte(e.data) <= 7).length;
+  const proximo = pendentes[0];
+  const dias = {};
+  proximos.forEach((e) => { (dias[e.data] = dias[e.data] || []).push(e); });
+  const cardDia = (d, lista) => `<article class="card ag-dia ${d === hoje ? 'hoje' : ''}">
+      <div class="card-topo"><h2>${maiuscula(fmtDataLonga(d))}${d.slice(0, 4) !== String(new Date().getFullYear()) ? ` de ${d.slice(0, 4)}` : ''}</h2>
+        <span class="chip">${contagemAgenda(d)}</span></div>
+      <ul class="lista">${lista.map((e) => itemAgenda(e)).join('')}</ul>
+      <button type="button" class="btn mini suave" style="margin-top:10px" data-acao="novoAgenda" data-dia="${d}">+ Adicionar neste dia</button>
+    </article>`;
+  return `
+    ${cabecalho('📅 Agenda', 'Provas, trabalhos, apresentações e compromissos, organizados por dia.', '<button class="btn primario" data-acao="novoAgenda">+ Novo compromisso</button>')}
+    <section class="stats">
+      ${stat('📅', pendentes.length, 'compromissos pela frente')}
+      ${stat('🗓️', semana, 'nos próximos 7 dias')}
+      ${stat('📝', provas, 'provas e reposições')}
+      ${stat('⏳', proximo ? contagemAgenda(proximo.data) : '—', proximo ? `próximo: ${esc(proximo.titulo)}` : 'nada marcado')}
+    </section>
+    ${proximos.length ? `<section class="grid-2 ag-grade">${Object.keys(dias).map((d) => cardDia(d, dias[d])).join('')}</section>`
+      : vazio('📅', 'Nenhum compromisso pela frente.', '<button class="btn primario" data-acao="novoAgenda">+ Adicionar compromisso</button>')}
+    ${passados.length ? `<details class="card secao ag-passados"><summary><h2>🕰️ Já passaram (${passados.length})</h2></summary>
+      <ul class="lista" style="margin-top:12px">${passados.map((e) => itemAgenda(e, true)).join('')}</ul></details>` : ''}`;
+};
+
 /* ================= Diário ================= */
 VIEWS.diario = () => {
   const entradas = [...D.diario].sort((a, b) => b.data.localeCompare(a.data));
@@ -2319,6 +2447,16 @@ VIEWS.config = () => {
           </div>
         </div>
         <div class="card">
+          <h2 style="margin-bottom:8px">📲 Usar como app</h2>
+          ${ehApp() ? '<p class="muted pequeno">Você já está usando o Meu Ano como app 🎉</p>' : `
+          <p class="muted pequeno">Abra <a href="${URL_APP}" target="_blank" rel="noopener">${URL_APP.replace('https://', '')}</a> no celular e instale:</p>
+          <ol class="passos pequeno">
+            <li><strong>iPhone (Safari):</strong> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.</li>
+            <li><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app”.</li>
+          </ol>
+          <p class="muted pequeno" style="margin-top:8px">O app guarda os dados separados deste lugar: use Exportar e Importar backup para levar seus dados para lá.</p>`}
+        </div>
+        <div class="card">
           <h2 style="margin-bottom:8px">🧪 Outros</h2>
           <div class="acoes">
             <button class="btn" data-acao="exemplos">✨ Carregar exemplos</button>
@@ -2337,6 +2475,7 @@ VIEWS.config = () => {
 const NAV = [
   { grupo: 'Meu ano', itens: [
     ['inicio', '🏠', 'Início'],
+    ['agenda', '📅', 'Agenda'],
     ['areas', '🌸', 'Áreas da vida'],
     ['metas', '🎯', 'Metas e objetivos'],
     ['habitos', '🔁', 'Hábitos'],
@@ -2679,6 +2818,25 @@ function abrirDesejo(d, areaId) {
   });
 }
 
+function abrirAgenda(e, dia) {
+  formModal({
+    titulo: e ? 'Editar compromisso' : '📅 Novo compromisso',
+    campos: [
+      { name: 'titulo', label: 'O quê', required: true, full: true, placeholder: 'Ex.: Prova de Estatística' },
+      { name: 'tipo', label: 'Tipo', type: 'select', padrao: 'prova', options: Object.entries(TIPOS_AGENDA).map(([v, t]) => ({ value: v, label: `${t.e} ${t.t}` })) },
+      { name: 'data', label: 'Dia', type: 'date', required: true, padrao: dia || hojeISO() },
+      { name: 'hora', label: 'Horário', type: 'time' },
+      { name: 'local', label: 'Local', placeholder: 'Ex.: Sala 204, CCSA' },
+      { name: 'notas', label: 'Anotações', type: 'textarea', full: true, rows: 3, placeholder: 'Conteúdo da prova, o que levar…' },
+    ],
+    valores: e || {},
+    aoSalvar: (x) => {
+      if (e) Object.assign(e, x); else D.agenda.push({ id: uid(), feito: false, ...x });
+    },
+    aoExcluir: e ? () => { D.agenda = D.agenda.filter((y) => y !== e); } : null,
+  });
+}
+
 function abrirDiario(e, dia) {
   formModal({
     titulo: e ? 'Editar registro' : '📔 Novo registro',
@@ -2876,6 +3034,9 @@ const ACOES = {
     salvar();
   },
 
+  novoAgenda: (ds) => abrirAgenda(null, ds.dia),
+  editarAgenda: (ds) => abrirAgenda(achar(D.agenda, ds.id)),
+
   novoDiario: (ds) => abrirDiario(null, ds.dia),
   editarDiario: (ds) => abrirDiario(achar(D.diario, ds.id)),
   diarioDia: (ds) => {
@@ -2897,6 +3058,7 @@ const ACOES = {
     if (!(await confirmar('Todos os seus dados serão apagados deste navegador. Recomendamos exportar um backup antes.', { botao: 'Apagar tudo' }))) return;
     D = dadosPadrao();
     D.config.boasVindas = true;
+    D.config.agendaSemeada = SEMENTE_AGENDA;
     salvar();
     aplicarTema();
     location.hash = '#inicio';
@@ -2963,6 +3125,13 @@ const MUDANCAS = {
     d.dataFeito = el.checked ? hojeISO() : '';
     mudou();
     if (d.feito) toast('🌈 Sonho realizado!', { texto: 'Levar ao mural', fn: () => ACOES.desejoAoMural({ id: d.id }) });
+  },
+  agenda: (el) => {
+    const e = achar(D.agenda, el.dataset.id);
+    if (!e) return;
+    e.feito = el.checked;
+    mudou();
+    if (e.feito) toast(`✅ ${esc(e.titulo)}: feito!`);
   },
   statusItem: (el) => {
     const i = achar(D.listas[el.dataset.lista], el.dataset.id);

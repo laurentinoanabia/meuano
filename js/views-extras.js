@@ -171,6 +171,48 @@ VIEWS.desejos = () => {
     </section>` : vazio('🌈', 'Escreva sem filtro: lugares, experiências, aprendizados, aventuras.', '<button class="btn primario" data-acao="novoDesejo">+ Adicionar sonho</button>')}`;
 };
 
+/* ================= Agenda ================= */
+function itemAgenda(e, comData = false) {
+  const t = tipoAgenda(e.tipo);
+  const info = [comData ? `${fmtData(e.data, { weekday: 'short', day: '2-digit', month: 'short' })}` : '', e.hora ? `🕐 ${esc(e.hora)}` : '', e.local ? `📍 ${esc(e.local)}` : ''].filter(Boolean).join(' · ');
+  return `<li class="ag-item ${e.feito ? 'feito' : ''}" style="--cor:${t.cor}">
+    <label class="check"><input type="checkbox" data-mudar="agenda" data-id="${e.id}" ${e.feito ? 'checked' : ''} aria-label="Marcar “${esc(e.titulo)}” como feito">
+      <span><span class="ag-tipo" title="${t.t}">${t.e}</span> ${esc(e.titulo)}${info ? `<small class="ag-info">${info}</small>` : ''}${e.notas ? `<small class="ag-info">${esc(e.notas)}</small>` : ''}</span></label>
+    ${comData ? `<span class="chip ag-quando" style="--cor:${t.cor}">${contagemAgenda(e.data)}</span>` : ''}
+    <button type="button" class="icon-btn mini" data-acao="editarAgenda" data-id="${e.id}" aria-label="Editar compromisso">✎</button>
+  </li>`;
+}
+
+VIEWS.agenda = () => {
+  const hoje = hojeISO();
+  const proximos = D.agenda.filter((e) => e.data >= hoje).sort(ordemAgenda);
+  const passados = D.agenda.filter((e) => e.data < hoje).sort(ordemAgenda).reverse();
+  const pendentes = proximos.filter((e) => !e.feito);
+  const provas = pendentes.filter((e) => e.tipo === 'prova' || e.tipo === 'reposicao').length;
+  const semana = pendentes.filter((e) => diasAte(e.data) <= 7).length;
+  const proximo = pendentes[0];
+  const dias = {};
+  proximos.forEach((e) => { (dias[e.data] = dias[e.data] || []).push(e); });
+  const cardDia = (d, lista) => `<article class="card ag-dia ${d === hoje ? 'hoje' : ''}">
+      <div class="card-topo"><h2>${maiuscula(fmtDataLonga(d))}${d.slice(0, 4) !== String(new Date().getFullYear()) ? ` de ${d.slice(0, 4)}` : ''}</h2>
+        <span class="chip">${contagemAgenda(d)}</span></div>
+      <ul class="lista">${lista.map((e) => itemAgenda(e)).join('')}</ul>
+      <button type="button" class="btn mini suave" style="margin-top:10px" data-acao="novoAgenda" data-dia="${d}">+ Adicionar neste dia</button>
+    </article>`;
+  return `
+    ${cabecalho('📅 Agenda', 'Provas, trabalhos, apresentações e compromissos, organizados por dia.', '<button class="btn primario" data-acao="novoAgenda">+ Novo compromisso</button>')}
+    <section class="stats">
+      ${stat('📅', pendentes.length, 'compromissos pela frente')}
+      ${stat('🗓️', semana, 'nos próximos 7 dias')}
+      ${stat('📝', provas, 'provas e reposições')}
+      ${stat('⏳', proximo ? contagemAgenda(proximo.data) : '—', proximo ? `próximo: ${esc(proximo.titulo)}` : 'nada marcado')}
+    </section>
+    ${proximos.length ? `<section class="grid-2 ag-grade">${Object.keys(dias).map((d) => cardDia(d, dias[d])).join('')}</section>`
+      : vazio('📅', 'Nenhum compromisso pela frente.', '<button class="btn primario" data-acao="novoAgenda">+ Adicionar compromisso</button>')}
+    ${passados.length ? `<details class="card secao ag-passados"><summary><h2>🕰️ Já passaram (${passados.length})</h2></summary>
+      <ul class="lista" style="margin-top:12px">${passados.map((e) => itemAgenda(e, true)).join('')}</ul></details>` : ''}`;
+};
+
 /* ================= Diário ================= */
 VIEWS.diario = () => {
   const entradas = [...D.diario].sort((a, b) => b.data.localeCompare(a.data));
@@ -256,6 +298,16 @@ VIEWS.config = () => {
             <button class="btn primario" data-acao="exportar">⬇️ Exportar backup</button>
             <button class="btn" data-acao="importar">⬆️ Importar backup</button>
           </div>
+        </div>
+        <div class="card">
+          <h2 style="margin-bottom:8px">📲 Usar como app</h2>
+          ${ehApp() ? '<p class="muted pequeno">Você já está usando o Meu Ano como app 🎉</p>' : `
+          <p class="muted pequeno">Abra <a href="${URL_APP}" target="_blank" rel="noopener">${URL_APP.replace('https://', '')}</a> no celular e instale:</p>
+          <ol class="passos pequeno">
+            <li><strong>iPhone (Safari):</strong> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.</li>
+            <li><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app”.</li>
+          </ol>
+          <p class="muted pequeno" style="margin-top:8px">O app guarda os dados separados deste lugar: use Exportar e Importar backup para levar seus dados para lá.</p>`}
         </div>
         <div class="card">
           <h2 style="margin-bottom:8px">🧪 Outros</h2>

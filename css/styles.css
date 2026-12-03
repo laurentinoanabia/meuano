@@ -202,9 +202,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     justify-content: space-between;
     position: fixed;
     top: 0; left: 0; right: 0;
-    height: 58px;
-    padding: 0 10px;
-    padding-top: env(safe-area-inset-top);
+    height: calc(58px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
@@ -226,7 +225,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     background: rgba(30, 20, 50, 0.35);
     z-index: 55;
   }
-  .main { padding: 76px 16px 60px; }
+  .main { padding: calc(76px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .sidebar { padding-top: calc(22px + env(safe-area-inset-top, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   h1 { font-size: 1.55rem; }
 }
 
@@ -523,7 +523,7 @@ input[type="checkbox"]:checked::after { content: '✓'; color: var(--on-primary)
 .vazio .btn { margin-top: 12px; }
 
 /* ---------- Formulários ---------- */
-input[type="text"], input[type="number"], input[type="date"], input[type="month"], input[type="email"], input:not([type]), select, textarea {
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="month"], input[type="email"], input:not([type]), select, textarea {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
@@ -599,7 +599,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 #toast {
   position: fixed;
   left: 50%;
-  bottom: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   transform: translate(-50%, 140%);
   background: var(--text);
   color: var(--bg);
@@ -850,3 +850,24 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Agenda ---------- */
+.ag-item { border-left: 5px solid var(--cor); }
+.ag-item .check > span { display: block; }
+.ag-tipo { margin-right: 2px; }
+.ag-info { display: block; margin-top: 2px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.ag-item.feito .ag-info { text-decoration: none; }
+.ag-quando { flex-shrink: 0; }
+.ag-grade { align-items: start; }
+.ag-dia.hoje { border: 2px solid var(--primary); }
+.ag-passados summary { cursor: pointer; list-style: none; }
+.ag-passados summary::-webkit-details-marker { display: none; }
+.ag-passados summary h2 { display: inline; }
+.ag-passados summary::after { content: ' ▾'; color: var(--muted); }
+.ag-passados[open] summary::after { content: ' ▴'; }
+
+/* ---------- Instalado como app ---------- */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+}
+.passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }

@@ -7,7 +7,8 @@ Tem tema **lilás** ou **rosa bebê**, modo claro e escuro, e funciona no comput
 
 | Página | O que faz |
 |---|---|
-| 🏠 **Início** | Saudação, palavra do ano, progresso do ano, foco do dia, hábitos de hoje, roda da vida, metas em andamento, objetivos do trimestre e últimos feitos |
+| 🏠 **Início** | Saudação, palavra do ano, progresso do ano, próximos compromissos, foco do dia, hábitos de hoje, roda da vida, metas em andamento, objetivos do trimestre e últimos feitos |
+| 📅 **Agenda** | Provas, reposições, apresentações, trabalhos e eventos organizados por dia, com horário, local, anotações, contagem regressiva e check de feito |
 | 🌸 **Áreas da vida** | 8 áreas (Saúde e corpo, Mente e emocional, Carreira e trabalho, Finanças, Relacionamentos e família, Aprendizado, Lazer e experiências, Espiritualidade e propósito). Cada uma tem visão, nota mensal de 1 a 10, metas, hábitos, sonhos e feitos |
 | 🎯 **Metas e objetivos** | Metas anuais medidas por número, por etapas ou como feito/não feito, mais objetivos por trimestre (T1 a T4) |
 | 🔁 **Hábitos** | Grade mensal estilo “não quebre a corrente”, com sequências 🔥, meta semanal e resumo do ano |
@@ -43,7 +44,7 @@ Não precisa instalar nada: é HTML, CSS e JavaScript puro.
 - **Mais fácil:** baixe o arquivo `meuano-2027.html` (tudo em um arquivo só) e abra no navegador, no computador ou no celular.
 - **No computador, com a pasta do projeto:** abra o arquivo `index.html` no navegador.
 - **Publicado na internet (GitHub Pages):** no GitHub, vá em *Settings → Pages*, escolha a branch e a pasta `/ (root)` e salve. O site fica em `https://<seu-usuario>.github.io/meuano/`.
-- **No celular:** abra o endereço publicado e use “Adicionar à tela de início” para usar como app.
+- **Como app no celular:** abra `https://laurentinoanabia.github.io/meuano/` e instale. No iPhone (Safari), toque em Compartilhar e depois em “Adicionar à Tela de Início”. No Android (Chrome), toque no menu ⋮ e depois em “Instalar app”. O app abre em tela cheia, tem ícone próprio, funciona offline e tem um atalho direto para a Agenda.
 
 ## Seus dados
 
@@ -64,6 +65,8 @@ js/views.js           início, áreas, metas, hábitos, feitos, revisões e retr
 js/views-extras.js    finanças, listas, lista da vida, diário e configurações
 js/app.js             navegação, ações e formulários
 sw.js                 funcionamento offline
+manifest.webmanifest  instalação como app (nome, ícones, atalhos)
+apple-touch-icon.png, icon-192.png, icon-512.png   ícones do app
 meuano-2027.html      versão em arquivo único (gerada)
 ferramentas/gerar-arquivo-unico.py   gera o meuano-2027.html
 ```

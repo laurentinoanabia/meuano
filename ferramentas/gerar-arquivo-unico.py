@@ -16,7 +16,7 @@ js = '\n'.join((raiz / s).read_text(encoding='utf-8') for s in scripts)
 html = html.replace('<link rel="stylesheet" href="css/styles.css">', f'<style>\n{css}\n</style>')
 html = re.sub(r'\s*<script src="js/[^"]+"></script>', '', html)
 html = html.replace('</body>', f'<script>\n{js.replace("</script", "<\\/script")}\n</script>\n</body>')
-for linha in ['<link rel="manifest" href="manifest.webmanifest">', '<link rel="icon" href="icon.svg" type="image/svg+xml">', '<link rel="apple-touch-icon" href="icon.svg">']:
+for linha in ['<link rel="manifest" href="manifest.webmanifest">', '<link rel="icon" href="icon.svg" type="image/svg+xml">', '<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">']:
     html = html.replace(linha, '')
 
 (raiz / 'meuano-2027.html').write_text(html, encoding='utf-8')

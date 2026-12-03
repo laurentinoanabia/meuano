@@ -33,6 +33,7 @@ VIEWS.inicio = () => {
   const emAndamento = metas.filter((m) => progressoMeta(m) < 100).sort((a, b) => progressoMeta(b) - progressoMeta(a)).slice(0, 5);
   const ultimosFeitos = [...D.feitos].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 4);
   const habFeitos = D.habitos.filter((h) => h.registros[hoje]).length;
+  const proxAgenda = D.agenda.filter((e) => e.data >= hoje && !e.feito).sort(ordemAgenda).slice(0, 5);
 
   const anoTexto = pa.antes
     ? `Faltam <strong>${pa.faltam}</strong> ${pa.faltam === 1 ? 'dia' : 'dias'} para 2027 ✨`
@@ -66,6 +67,11 @@ VIEWS.inicio = () => {
     ${stat('🔁', `${habFeitos}/${D.habitos.length}`, 'hábitos feitos hoje')}
     ${stat('🏆', D.feitos.filter((f) => doAno(f.data)).length, 'feitos em 2027')}
   </section>
+
+  ${proxAgenda.length ? `<section class="card" style="margin-bottom:18px">
+    <div class="card-topo"><h2>📅 Próximos compromissos</h2><a href="#agenda" class="pequeno">ver agenda</a></div>
+    <ul class="lista">${proxAgenda.map((e) => itemAgenda(e, true)).join('')}</ul>
+  </section>` : ''}
 
   <section class="grid-2">
     <div class="card">
