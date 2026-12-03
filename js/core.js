@@ -5,6 +5,10 @@
 
 const ANO = 2027;
 const CHAVE = 'meuano2027:dados';
+const URL_APP = 'https://laurentinoanabia.github.io/meuano/';
+function ehApp() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
 const PARTIDA = `${ANO - 1}-12`; // nota de "ponto de partida" da roda da vida
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];

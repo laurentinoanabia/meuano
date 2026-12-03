@@ -300,6 +300,16 @@ VIEWS.config = () => {
           </div>
         </div>
         <div class="card">
+          <h2 style="margin-bottom:8px">📲 Usar como app</h2>
+          ${ehApp() ? '<p class="muted pequeno">Você já está usando o Meu Ano como app 🎉</p>' : `
+          <p class="muted pequeno">Abra <a href="${URL_APP}" target="_blank" rel="noopener">${URL_APP.replace('https://', '')}</a> no celular e instale:</p>
+          <ol class="passos pequeno">
+            <li><strong>iPhone (Safari):</strong> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.</li>
+            <li><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app”.</li>
+          </ol>
+          <p class="muted pequeno" style="margin-top:8px">O app guarda os dados separados deste lugar: use Exportar e Importar backup para levar seus dados para lá.</p>`}
+        </div>
+        <div class="card">
           <h2 style="margin-bottom:8px">🧪 Outros</h2>
           <div class="acoes">
             <button class="btn" data-acao="exemplos">✨ Carregar exemplos</button>

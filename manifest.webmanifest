@@ -1,7 +1,8 @@
 {
   "name": "Meu Ano 2027",
   "short_name": "Meu Ano",
-  "description": "Organização pessoal para 2027: áreas da vida, metas, hábitos e feitos.",
+  "description": "Organização pessoal para 2027: agenda, áreas da vida, metas, hábitos e feitos.",
+  "id": "./",
   "start_url": "./#inicio",
   "scope": "./",
   "display": "standalone",
@@ -9,6 +10,12 @@
   "theme_color": "#b39ae6",
   "lang": "pt-BR",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Agenda", "short_name": "Agenda", "url": "./#agenda", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

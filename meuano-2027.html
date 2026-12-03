@@ -6,6 +6,10 @@
   <title>Meu Ano 2027</title>
   <meta name="description" content="Organização pessoal para 2027: áreas da vida, metas, hábitos, feitos e muito mais.">
   <meta name="theme-color" content="#b39ae6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Meu Ano">
   
   
   
@@ -217,9 +221,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     justify-content: space-between;
     position: fixed;
     top: 0; left: 0; right: 0;
-    height: 58px;
-    padding: 0 10px;
-    padding-top: env(safe-area-inset-top);
+    height: calc(58px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
@@ -241,7 +244,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     background: rgba(30, 20, 50, 0.35);
     z-index: 55;
   }
-  .main { padding: 76px 16px 60px; }
+  .main { padding: calc(76px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(60px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .sidebar { padding-top: calc(22px + env(safe-area-inset-top, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   h1 { font-size: 1.55rem; }
 }
 
@@ -614,7 +618,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 #toast {
   position: fixed;
   left: 50%;
-  bottom: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   transform: translate(-50%, 140%);
   background: var(--text);
   color: var(--bg);
@@ -881,6 +885,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .ag-passados summary::after { content: ' ▾'; color: var(--muted); }
 .ag-passados[open] summary::after { content: ' ▴'; }
 
+/* ---------- Instalado como app ---------- */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+}
+.passos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+
 </style>
 </head>
 <body>
@@ -916,6 +926,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 
 const ANO = 2027;
 const CHAVE = 'meuano2027:dados';
+const URL_APP = 'https://laurentinoanabia.github.io/meuano/';
+function ehApp() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
 const PARTIDA = `${ANO - 1}-12`; // nota de "ponto de partida" da roda da vida
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -2431,6 +2445,16 @@ VIEWS.config = () => {
             <button class="btn primario" data-acao="exportar">⬇️ Exportar backup</button>
             <button class="btn" data-acao="importar">⬆️ Importar backup</button>
           </div>
+        </div>
+        <div class="card">
+          <h2 style="margin-bottom:8px">📲 Usar como app</h2>
+          ${ehApp() ? '<p class="muted pequeno">Você já está usando o Meu Ano como app 🎉</p>' : `
+          <p class="muted pequeno">Abra <a href="${URL_APP}" target="_blank" rel="noopener">${URL_APP.replace('https://', '')}</a> no celular e instale:</p>
+          <ol class="passos pequeno">
+            <li><strong>iPhone (Safari):</strong> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.</li>
+            <li><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app”.</li>
+          </ol>
+          <p class="muted pequeno" style="margin-top:8px">O app guarda os dados separados deste lugar: use Exportar e Importar backup para levar seus dados para lá.</p>`}
         </div>
         <div class="card">
           <h2 style="margin-bottom:8px">🧪 Outros</h2>
