@@ -133,6 +133,7 @@ function dadosPadrao() {
       ultimoBackup: '',
       agendaSemeada: '',
       faculdadeSemeada: '',
+      acoesSemeada: '',
     },
     areas: AREAS_PADRAO.map((a) => ({ ...a, visao: '', notas: {} })),
     metas: [],
@@ -147,6 +148,7 @@ function dadosPadrao() {
     diario: [],
     agenda: [],
     faculdade: faculdadePadrao(),
+    acoes: acoesPadrao(),
   };
 }
 
@@ -176,6 +178,7 @@ function carregar() {
   if (!Array.isArray(D.agenda)) D.agenda = [];
   semearAgenda();
   semearFaculdade();
+  semearAcoes();
 }
 
 function salvar() {
@@ -197,6 +200,7 @@ const TIPOS_AGENDA = {
   trabalho: { e: '📚', t: 'Trabalho', cor: '#a7c6ef' },
   evento: { e: '🎉', t: 'Evento', cor: '#98dada' },
   compromisso: { e: '📌', t: 'Compromisso', cor: '#d9cdef' },
+  acoes: { e: '📈', t: 'Sala de Ações', cor: '#9fd8b8' },
 };
 function tipoAgenda(id) { return TIPOS_AGENDA[id] || TIPOS_AGENDA.compromisso; }
 

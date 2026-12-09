@@ -8,6 +8,7 @@ const NAV = [
     ['inicio', '🏠', 'Início'],
     ['agenda', '📅', 'Agenda'],
     ['faculdade', '🎓', 'Faculdade'],
+    ['acoes', '📈', 'Sala de Ações'],
     ['areas', '🌸', 'Áreas da vida'],
     ['metas', '🎯', 'Metas e objetivos'],
     ['habitos', '🔁', 'Hábitos'],
@@ -464,6 +465,7 @@ async function restaurarDe(textoJSON) {
     D = mesclarPadrao(dadosPadrao(), dados);
     D.config.boasVindas = true;
     semearFaculdade();
+    semearAcoes();
     salvar();
     aplicarTema();
     renderizar();
@@ -500,6 +502,7 @@ const achar = (lista, id) => lista.find((x) => x.id === id);
 
 const ACOES = {
   ...ACOES_FAC,
+  ...ACOES_SALA,
   menu: () => $('#app').classList.toggle('menu-aberto'),
   alternarModo: () => {
     const escuro = document.documentElement.dataset.escuro === '1';
@@ -594,6 +597,7 @@ const ACOES = {
     D.config.boasVindas = true;
     D.config.agendaSemeada = SEMENTE_AGENDA;
     D.config.faculdadeSemeada = SEMENTE_FACULDADE;
+    D.config.acoesSemeada = SEMENTE_ACOES;
     salvar();
     aplicarTema();
     location.hash = '#inicio';
@@ -625,6 +629,7 @@ document.addEventListener('click', (e) => {
 /* ---------- Mudanças (checkbox, selects, textareas) ---------- */
 const MUDANCAS = {
   ...MUDANCAS_FAC,
+  ...MUDANCAS_SALA,
   foco: (el) => { const f = achar(D.foco, el.dataset.id); if (f) { f.feito = el.checked; mudou(); } },
   objetivo: (el) => { const o = achar(D.objetivos, el.dataset.id); if (o) { o.feito = el.checked; mudou(); if (o.feito) toast('✅ Objetivo concluído!'); } },
   etapa: (el) => {

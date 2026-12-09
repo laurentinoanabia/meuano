@@ -38,10 +38,23 @@ function fmtNota(v) {
 function temNota(v) { return v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v)); }
 function semAcento(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 
-// "Seg 08:00-10:00", "qua 8h às 10h", "sexta 14-16" (uma aula por linha)
+// Horários do SIGAA (UFPB): dia 2=seg ... 7=sáb; turno M/T/N; aulas de 1 h a partir das 7h, 13h e 19h.
+const INICIO_TURNO = { M: 7, T: 13, N: 19 };
+function lerCodigoSigaa(cod) {
+  const m = String(cod).trim().toUpperCase().match(/^([2-7]+)([MTN])([1-6]+)$/);
+  if (!m) return null;
+  const slots = m[3].split('').map(Number).sort();
+  const h = (n) => `${String(n).padStart(2, '0')}:00`;
+  const ini = h(INICIO_TURNO[m[2]] + slots[0] - 1);
+  const fim = h(INICIO_TURNO[m[2]] + slots[slots.length - 1]);
+  return m[1].split('').map((d) => ({ dia: Number(d) - 1, ini, fim }));
+}
+// "35M45" (código do SIGAA), "Seg 08:00-10:00", "qua 8h às 10h", "sexta 14-16" (uma aula por linha)
 function lerHorarios(texto) {
   const ok = [], erros = [];
   String(texto || '').split(/\n|;/).map((l) => l.trim()).filter(Boolean).forEach((linha) => {
+    const sigaa = linha.split(/\s+/).every((t) => lerCodigoSigaa(t)) && linha.split(/\s+/).flatMap(lerCodigoSigaa);
+    if (sigaa) { ok.push(...sigaa); return; }
     const n = semAcento(linha);
     const dia = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'].findIndex((d) => n.startsWith(d));
     const horas = [...n.matchAll(/(\d{1,2})\s*(?:[:h]\s*(\d{2}))?/g)].map((m) => `${m[1].padStart(2, '0')}:${m[2] || '00'}`).filter((h) => Number(h.slice(0, 2)) < 24);
@@ -173,8 +186,34 @@ function removerDaAgenda(av) {
   if (av.agendaId) D.agenda = D.agenda.filter((e) => e.id !== av.agendaId);
 }
 
-/* ---------- Primeira carga: disciplinas a partir da agenda de dezembro ---------- */
-const SEMENTE_FACULDADE = 'fac-dez-2026';
+/* ---------- Primeira carga: disciplinas de 2026.2 e 2026.1 (SIGAA) ---------- */
+const SEMENTE_FACULDADE = 'fac-sigaa-2026-2';
+const MATERIAIS = 'https://github.com/laurentinoanabia/estudos_faculdadep2/tree/main/disciplinas/';
+// [código, nome, cor, sala, horário SIGAA, professor, pasta de materiais, avaliações [nome, tipo, data, título na Agenda]]
+const DISCIPLINAS_2026_2 = [
+  ['PSAE00322', 'Estatística Econômica I', '#f4adc8', 'CCSA 05', '35M45', 'Prof. Dr. Adriano Paixão', 'estatistica',
+    [['U1', 'prova'], ['U2', 'prova'], ['U3 · Prova', 'prova', '2026-12-10', 'Prova de Estatística']]],
+  ['PSAE00323', 'História do Pensamento Econômico I', '#f5bf9f', 'CCSA 232', '6M2345', '', 'historia',
+    [['U1', 'prova'], ['U2 · Prova', 'prova', '2026-12-04', 'Prova de História'], ['U3 · Apresentações', 'seminario', '2026-12-11', 'Apresentações de História']]],
+  ['1501212', 'Introdução ao Estudo do Direito', '#a7c6ef', 'CCSA 231', '3T2345', '', 'direito',
+    [['U1', 'prova'], ['U2', 'prova'], ['U3 · Prova', 'prova', '2026-12-04']]],
+  ['PSAE00321', 'Matemática Aplicada à Economia I', '#c4b0f0', 'CCSA 232', '24M23', '', 'mape-1',
+    [['U1', 'prova'], ['U2', 'prova'], ['U3 · Prova 3', 'prova', '2026-12-07', 'Prova de Cálculo 2']]],
+  ['PSAE00267', 'Princípios de Macroeconomia', '#9fd8b8', 'CCSA 232', '24M45', 'Gabriela Bezerra', 'macroeconomia',
+    [['U1 · Reposição', 'prova', '2026-12-09', 'Reposição de Macroeconomia'], ['U2', 'prova'], ['U3 · Prova 3', 'prova', '2026-12-07', 'Prova de Macroeconomia']]],
+  ['PSAE00320', 'Técnicas de Pesquisa e Análise Econômica II', '#f0d88f', 'CCSA 232', '35M23', '', 'tpae-2',
+    [['U1', 'trabalho'], ['U2', 'trabalho'], ['U3 · Apresentação final do projeto', 'seminario', '2026-12-10', '']]],
+];
+const DISCIPLINAS_2026_1 = [
+  ['1103177', 'Cálculo Diferencial e Integral I'],
+  ['1408125', 'História Econômica Geral'],
+  ['PSAE00265', 'Princípios de Microeconomia'],
+  ['PSAE00319', 'Técnicas de Pesquisa e Análise Econômica I'],
+];
+function novaDisciplinaBase(o) {
+  return { id: uid(), codigo: '', professor: '', sala: '', cor: '#c4b0f0', cargaHoraria: 60, horasAula: 2, horarios: [], faltas: 0, notas: '', materiais: '',
+    trancada: false, notaManual: null, notaFinalProva: null, avaliacoes: [], ...o };
+}
 function semearFaculdade() {
   if (!D.faculdade || typeof D.faculdade !== 'object') D.faculdade = faculdadePadrao();
   const f = D.faculdade;
@@ -182,30 +221,122 @@ function semearFaculdade() {
   f.regras = { ...REGRAS_PADRAO, ...(f.regras || {}) };
   if (D.config.faculdadeSemeada === SEMENTE_FACULDADE) return;
   D.config.faculdadeSemeada = SEMENTE_FACULDADE;
-  if (f.periodos.length || f.disciplinas.length) { salvar(); return; }
+  // tira o "2º período" provisório da primeira versão
+  const prov = f.periodos.find((p) => p.nome === '2º período');
+  if (prov) {
+    f.disciplinas = f.disciplinas.filter((d) => d.periodoId !== prov.id);
+    f.periodos = f.periodos.filter((p) => p !== prov);
+    if (f.periodoAtual === prov.id) f.periodoAtual = '';
+  }
+  if (f.periodos.some((p) => p.nome === '2026.2')) { salvar(); return; }
   f.curso = f.curso || 'Ciências Econômicas';
   f.instituicao = f.instituicao || 'UFPB';
-  const p = { id: uid(), nome: '2º período', inicio: '', fim: '', metas: [] };
-  f.periodos.push(p);
-  f.periodoAtual = p.id;
-  const agenda = (titulo) => D.agenda.find((e) => e.titulo === titulo);
-  const base = [
-    ['História', '#f5bf9f', [['Prova', 'prova', 'Prova de História'], ['Apresentação', 'seminario', 'Apresentações de História']]],
-    ['Macroeconomia', '#c4b0f0', [['Prova', 'prova', 'Prova de Macroeconomia']]],
-    ['Cálculo 2', '#a7c6ef', [['Prova', 'prova', 'Prova de Cálculo 2']]],
-    ['Estatística', '#f4adc8', [['Prova', 'prova', 'Prova de Estatística']]],
-  ];
-  base.forEach(([nome, cor, avs]) => {
-    f.disciplinas.push({
-      id: uid(), periodoId: p.id, nome, codigo: '', professor: '', sala: '', cor,
-      cargaHoraria: 60, horasAula: 2, horarios: [], faltas: 0, notas: '', trancada: false, notaManual: null, notaFinalProva: null,
-      avaliacoes: avs.map(([n, tipo, tituloAgenda]) => {
-        const e = agenda(tituloAgenda);
-        return { id: uid(), nome: n, tipo, data: e ? e.data : '', hora: e ? e.hora : '', peso: 1, nota: null, naAgenda: !!e, agendaId: e ? e.id : '' };
-      }),
+  const p1 = { id: uid(), nome: '2026.1', inicio: '', fim: '', metas: [] };
+  const p2 = { id: uid(), nome: '2026.2', inicio: '', fim: '2026-12-06', metas: (prov && prov.metas) || [] };
+  f.periodos.push(p1, p2);
+  f.periodoAtual = p2.id;
+  DISCIPLINAS_2026_1.forEach(([codigo, nome]) => f.disciplinas.push(novaDisciplinaBase({ periodoId: p1.id, codigo, nome, cor: '#d9cdef' })));
+  DISCIPLINAS_2026_2.forEach(([codigo, nome, cor, sala, sigaa, professor, pasta, avs]) => {
+    const horarios = lerCodigoSigaa(sigaa) || [];
+    const d = novaDisciplinaBase({ periodoId: p2.id, codigo, nome, cor, sala, professor, horarios, materiais: MATERIAIS + pasta,
+      horasAula: horarios.length === 1 ? 4 : 2,
+      notas: pasta === 'mape-1' ? 'Na Agenda aparece como Cálculo 2. Há materiais também em disciplinas/calculo-2.' : '' });
+    d.avaliacoes = avs.map(([nome, tipo, data = '', tituloAgenda]) => {
+      const e = tituloAgenda ? D.agenda.find((x) => x.titulo === tituloAgenda) : null;
+      return { id: uid(), nome, tipo, data, hora: '', peso: 1, nota: null, naAgenda: !!e || tituloAgenda === '', agendaId: e ? e.id : '' };
+    });
+    d.avaliacoes.filter((a) => a.naAgenda && !a.agendaId && a.data).forEach((a) => sincronizarAgenda(a, d));
+    f.disciplinas.push(d);
+  });
+  if (typeof window !== 'undefined' && window.SIGAA_INICIAL) importarSigaa(window.SIGAA_INICIAL);
+  salvar();
+}
+
+/* ---------- Importar o "Relatório de notas" do SIGAA (copiar e colar) ---------- */
+function numBR(t) {
+  const v = Number(String(t).replace(',', '.'));
+  return String(t).trim() !== '' && !Number.isNaN(v) ? v : null;
+}
+function lerRelatorioSigaa(texto) {
+  const periodos = [];
+  let atual = null;
+  String(texto || '').split(/\r?\n/).forEach((linha) => {
+    const per = linha.trim().match(/^(\d{4}\.\d)$/);
+    if (per) { atual = { nome: per[1], disciplinas: [] }; periodos.push(atual); return; }
+    const m = linha.match(/^\s*([A-Z]{0,6}\d{5,9})\s+(.+)$/);
+    if (!m || !atual) return;
+    const celulas = linha.split('\t').map((c) => c.trim());
+    let nome, unidades, resultado, faltas, situacao;
+    if (celulas.length >= 14) {
+      nome = celulas[1];
+      unidades = celulas.slice(2, 12).map(numBR);
+      resultado = numBR(celulas[13]);
+      faltas = numBR(celulas[14]) || 0;
+      situacao = celulas[15] || '';
+    } else {
+      // Sem tabulação: o nome são as palavras até o primeiro número
+      const toks = m[2].trim().split(/\s+/);
+      const iNum = toks.findIndex((t) => /^(\d+([.,]\d+)?|--)$/.test(t));
+      if (iNum < 0) return;
+      nome = toks.slice(0, iNum).join(' ');
+      const resto = toks.slice(iNum);
+      situacao = /^[A-ZÇÃÕÉÍÓÚÂÊ ]+$/i.test(resto[resto.length - 1]) ? resto.pop() : '';
+      faltas = numBR(resto.pop()) || 0;
+      resultado = numBR(resto.pop());
+      unidades = resto.map(numBR);
+    }
+    atual.disciplinas.push({ codigo: m[1], nome, unidades, resultado, faltas, situacao: situacao.toUpperCase() });
+  });
+  return periodos.filter((p) => p.disciplinas.length);
+}
+function tituloDisciplina(nome) {
+  const menores = ['a', 'à', 'ao', 'de', 'do', 'da', 'dos', 'das', 'e'];
+  return semAcento(nome) === semAcento(nome).toUpperCase() ? nome
+    : String(nome).toLowerCase().split(' ').map((p, i) => (i && menores.includes(p) ? p : /^(i|ii|iii|iv)$/.test(p) ? p.toUpperCase() : maiuscula(p))).join(' ');
+}
+function importarSigaa(texto) {
+  const f = fac();
+  const lidos = lerRelatorioSigaa(texto);
+  let nDisc = 0, nNotas = 0;
+  lidos.forEach((lp) => {
+    let p = f.periodos.find((x) => x.nome === lp.nome);
+    if (!p) { p = { id: uid(), nome: lp.nome, inicio: '', fim: '', metas: [] }; f.periodos.push(p); }
+    lp.disciplinas.forEach((ld) => {
+      let d = f.disciplinas.find((x) => x.periodoId === p.id && (x.codigo === ld.codigo || semAcento(x.nome) === semAcento(ld.nome)));
+      if (!d) { d = novaDisciplinaBase({ periodoId: p.id, codigo: ld.codigo, nome: tituloDisciplina(ld.nome) }); f.disciplinas.push(d); }
+      nDisc++;
+      d.codigo = d.codigo || ld.codigo;
+      d.faltas = ld.faltas;
+      d.trancada = /TRANC|CANCEL/.test(ld.situacao);
+      if (/APROVADO|REPROVADO|DISPENSADO/.test(ld.situacao) && ld.resultado !== null) { d.notaManual = ld.resultado; nNotas++; return; }
+      ld.unidades.forEach((v, i) => {
+        if (v === null) return;
+        const k = i + 1;
+        let a = (d.avaliacoes || []).find((x) => new RegExp(`^(u|unidade)\\s*${k}\\b`, 'i').test(x.nome));
+        if (!a) { a = { id: uid(), nome: `U${k}`, tipo: 'prova', data: '', hora: '', peso: 1, nota: null, naAgenda: false, agendaId: '' }; d.avaliacoes.push(a); }
+        a.nota = v;
+        nNotas++;
+      });
     });
   });
-  salvar();
+  return { periodos: lidos.length, disciplinas: nDisc, notas: nNotas };
+}
+function abrirImportarSigaa() {
+  const f = abrirModal('📥 Atualizar pelo SIGAA', `
+    <p class="muted">No SIGAA, abra <strong>Ensino → Consultar minhas notas</strong>, selecione a página inteira (Ctrl+A), copie e cole aqui.
+      As notas por unidade, as faltas e as disciplinas aprovadas são atualizadas. Nada sai do seu aparelho.</p>
+    <textarea id="sigaa-texto" rows="9" placeholder="Cole aqui o Relatório de Notas do SIGAA" style="margin-top:12px"></textarea>
+    <div class="form-acoes" style="margin-top:14px"><span class="espaco"></span>
+      <button type="button" class="btn" data-fechar>Cancelar</button>
+      <button type="button" class="btn primario" id="sigaa-ok">Atualizar</button></div>`);
+  f.querySelector('#sigaa-ok').addEventListener('click', () => {
+    const r = importarSigaa(f.querySelector('#sigaa-texto').value);
+    if (!r.disciplinas) { toast('⚠️ Não encontrei disciplinas nesse texto. Copie a página “Relatório de notas” inteira.'); return; }
+    salvar();
+    fecharModal(f);
+    renderizar();
+    toast(`✅ ${r.disciplinas} disciplinas e ${r.notas} notas atualizadas`);
+  });
 }
 
 /* ================= Página ================= */
@@ -242,7 +373,8 @@ function cardDisciplina(d) {
         <button type="button" class="icon-btn mini" data-acao="editarDisciplina" data-id="${d.id}" aria-label="Editar disciplina">✎</button></div>
     </div>
     ${info ? `<p class="muted pequeno" style="margin:-6px 0 6px">${info}</p>` : ''}
-    ${d.horarios?.length ? `<p class="muted pequeno" style="margin:0 0 10px">🕐 ${resumoHorarios(d.horarios)}</p>` : ''}
+    ${d.horarios?.length || d.materiais ? `<p class="muted pequeno" style="margin:0 0 10px">${d.horarios?.length ? `🕐 ${resumoHorarios(d.horarios)}` : ''}${d.materiais ? `${d.horarios?.length ? ' · ' : ''}<a href="${esc(d.materiais)}" target="_blank" rel="noopener">📂 materiais</a>` : ''}</p>` : ''}
+    ${d.notas ? `<p class="muted pequeno" style="margin:-4px 0 10px">📝 ${esc(d.notas)}</p>` : ''}
     <div class="fac-linha">
       <div class="fac-media"><span class="fac-media-num">${temNota(d.notaManual) ? fmtNota(d.notaManual) : fmtNota(mp)}</span><span class="muted pequeno">${temNota(d.notaManual) ? 'nota final' : 'média parcial'}</span></div>
       <div style="flex:1;min-width:0">${barra(pct(temNota(d.notaManual) ? d.notaManual : mp || 0, 10), d.cor)}
@@ -329,7 +461,7 @@ VIEWS.faculdade = () => {
   const f = fac();
   const p = periodoAtualFac();
   const titulo = [f.curso, f.instituicao].filter(Boolean).map(esc).join(' · ');
-  const acoes = `<button class="btn" data-acao="novoPeriodo">+ Período</button><button class="btn primario" data-acao="novaDisciplina" ${p ? '' : 'disabled'}>+ Disciplina</button>`;
+  const acoes = `<button class="btn" data-acao="importarSigaa">📥 SIGAA</button><button class="btn" data-acao="novoPeriodo">+ Período</button><button class="btn primario" data-acao="novaDisciplina" ${p ? '' : 'disabled'}>+ Disciplina</button>`;
   if (!p) {
     return `${cabecalho('🎓 Faculdade', titulo || 'Disciplinas, horários, provas, notas e faltas.', acoes)}
       ${vazio('🎓', 'Comece criando o período que você está cursando (ex.: 2027.1).', '<button class="btn primario" data-acao="novoPeriodo">+ Criar período</button>')}`;
@@ -433,7 +565,8 @@ function abrirDisciplina(d) {
       { name: 'codigo', label: 'Código (SIGAA)', placeholder: 'Ex.: 1501234' },
       { name: 'cargaHoraria', label: 'Carga horária (h)', type: 'number', min: 0, step: 1, padrao: 60, dica: 'Usada para o limite de faltas e o CRA.' },
       { name: 'horasAula', label: 'Horas de cada aula', type: 'number', min: 0.5, step: 0.5, padrao: 2, dica: 'Quanto soma cada toque em “+ falta”.' },
-      { name: 'horariosTexto', label: 'Horários (um por linha)', type: 'textarea', rows: 3, placeholder: 'Seg 08:00-10:00\nQua 08:00-10:00' },
+      { name: 'horariosTexto', label: 'Horários (um por linha)', type: 'textarea', rows: 3, placeholder: '35M45 (como no SIGAA)\nou Seg 08:00-10:00', dica: 'Aceita o código do SIGAA (35M45 = ter e qui, 10h às 12h).' },
+      { name: 'materiais', label: 'Link dos materiais', full: true, placeholder: 'https://…' },
       { name: 'notaManual', label: 'Nota final (se já terminou)', type: 'number', min: 0, max: 10, step: 0.1, dica: 'Para disciplinas de períodos passados. Deixe vazio enquanto estiver cursando.' },
       { name: 'trancada', label: 'Trancada (não conta no CRA)', type: 'checkbox', full: true },
       { name: 'notas', label: 'Anotações', type: 'textarea', full: true, rows: 2, placeholder: 'Bibliografia, critérios da professora, monitoria…' },
@@ -539,6 +672,7 @@ const ACOES_FAC = {
   },
   notaFinalProva: (ds) => abrirNotaFinalProva(disciplina(ds.id)),
   regrasFac: () => abrirRegrasFac(),
+  importarSigaa: () => abrirImportarSigaa(),
   falta: (ds) => {
     const d = disciplina(ds.id);
     if (!d) return;
