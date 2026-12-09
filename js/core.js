@@ -132,6 +132,7 @@ function dadosPadrao() {
       boasVindas: false,
       ultimoBackup: '',
       agendaSemeada: '',
+      faculdadeSemeada: '',
     },
     areas: AREAS_PADRAO.map((a) => ({ ...a, visao: '', notas: {} })),
     metas: [],
@@ -145,6 +146,7 @@ function dadosPadrao() {
     desejos: [],
     diario: [],
     agenda: [],
+    faculdade: faculdadePadrao(),
   };
 }
 
@@ -173,6 +175,7 @@ function carregar() {
   D.areas.forEach((a) => { a.notas = a.notas || {}; });
   if (!Array.isArray(D.agenda)) D.agenda = [];
   semearAgenda();
+  semearFaculdade();
 }
 
 function salvar() {

@@ -7,6 +7,7 @@ const NAV = [
   { grupo: 'Meu ano', itens: [
     ['inicio', '🏠', 'Início'],
     ['agenda', '📅', 'Agenda'],
+    ['faculdade', '🎓', 'Faculdade'],
     ['areas', '🌸', 'Áreas da vida'],
     ['metas', '🎯', 'Metas e objetivos'],
     ['habitos', '🔁', 'Hábitos'],
@@ -462,6 +463,7 @@ async function restaurarDe(textoJSON) {
     if (!(await confirmar('Importar este backup vai <strong>substituir</strong> todos os dados atuais deste navegador.', { botao: 'Importar' }))) return false;
     D = mesclarPadrao(dadosPadrao(), dados);
     D.config.boasVindas = true;
+    semearFaculdade();
     salvar();
     aplicarTema();
     renderizar();
@@ -497,6 +499,7 @@ function importar() {
 const achar = (lista, id) => lista.find((x) => x.id === id);
 
 const ACOES = {
+  ...ACOES_FAC,
   menu: () => $('#app').classList.toggle('menu-aberto'),
   alternarModo: () => {
     const escuro = document.documentElement.dataset.escuro === '1';
@@ -590,6 +593,7 @@ const ACOES = {
     D = dadosPadrao();
     D.config.boasVindas = true;
     D.config.agendaSemeada = SEMENTE_AGENDA;
+    D.config.faculdadeSemeada = SEMENTE_FACULDADE;
     salvar();
     aplicarTema();
     location.hash = '#inicio';
@@ -620,6 +624,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- Mudanças (checkbox, selects, textareas) ---------- */
 const MUDANCAS = {
+  ...MUDANCAS_FAC,
   foco: (el) => { const f = achar(D.foco, el.dataset.id); if (f) { f.feito = el.checked; mudou(); } },
   objetivo: (el) => { const o = achar(D.objetivos, el.dataset.id); if (o) { o.feito = el.checked; mudou(); if (o.feito) toast('✅ Objetivo concluído!'); } },
   etapa: (el) => {
@@ -680,6 +685,7 @@ document.addEventListener('change', (e) => {
 
 /* ---------- Formulários inline ---------- */
 const FORMS = {
+  ...FORMS_FAC,
   foco: (form) => {
     const texto = form.elements.texto.value.trim();
     if (!texto) return;

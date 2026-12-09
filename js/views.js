@@ -68,6 +68,8 @@ VIEWS.inicio = () => {
     ${stat('🏆', D.feitos.filter((f) => doAno(f.data)).length, 'feitos em 2027')}
   </section>
 
+  ${cardFaculdadeInicio()}
+
   ${proxAgenda.length ? `<section class="card" style="margin-bottom:18px">
     <div class="card-topo"><h2>📅 Próximos compromissos</h2><a href="#agenda" class="pequeno">ver agenda</a></div>
     <ul class="lista">${proxAgenda.map((e) => itemAgenda(e, true)).join('')}</ul>

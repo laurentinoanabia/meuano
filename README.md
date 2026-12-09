@@ -9,6 +9,7 @@ Tem tema **lilás** ou **rosa bebê**, modo claro e escuro, e funciona no comput
 |---|---|
 | 🏠 **Início** | Saudação, palavra do ano, progresso do ano, próximos compromissos, foco do dia, hábitos de hoje, roda da vida, metas em andamento, objetivos do trimestre e últimos feitos |
 | 📅 **Agenda** | Provas, reposições, apresentações, trabalhos e eventos organizados por dia, com horário, local, anotações, contagem regressiva e check de feito |
+| 🎓 **Faculdade** | Períodos e disciplinas com professor, sala e cor; grade de horários da semana; provas e trabalhos com peso e nota (aparecem também na Agenda); média parcial e quanto falta para passar direto; faltas com limite de 25%; prova final; metas do período; histórico com CRA estimado. Regras de aprovação da UFPB já configuradas e editáveis |
 | 🌸 **Áreas da vida** | 8 áreas (Saúde e corpo, Mente e emocional, Carreira e trabalho, Finanças, Relacionamentos e família, Aprendizado, Lazer e experiências, Espiritualidade e propósito). Cada uma tem visão, nota mensal de 1 a 10, metas, hábitos, sonhos e feitos |
 | 🎯 **Metas e objetivos** | Metas anuais medidas por número, por etapas ou como feito/não feito, mais objetivos por trimestre (T1 a T4) |
 | 🔁 **Hábitos** | Grade mensal estilo “não quebre a corrente”, com sequências 🔥, meta semanal e resumo do ano |
@@ -63,6 +64,7 @@ js/core.js            dados, armazenamento e regras
 js/ui.js              modais, formulários e gráficos
 js/views.js           início, áreas, metas, hábitos, feitos, revisões e retrospectiva
 js/views-extras.js    finanças, listas, lista da vida, diário e configurações
+js/faculdade.js       faculdade: disciplinas, horários, avaliações, notas, faltas e CRA
 js/app.js             navegação, ações e formulários
 sw.js                 funcionamento offline
 manifest.webmanifest  instalação como app (nome, ícones, atalhos)
