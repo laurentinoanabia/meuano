@@ -187,7 +187,7 @@ function removerDaAgenda(av) {
 }
 
 /* ---------- Primeira carga: disciplinas de 2026.2 e 2026.1 (SIGAA) ---------- */
-const SEMENTE_FACULDADE = 'fac-sigaa-2026-2';
+const SEMENTE_FACULDADE = 'fac-sigaa-2026-2b';
 const MATERIAIS = 'https://github.com/laurentinoanabia/estudos_faculdadep2/tree/main/disciplinas/';
 // [código, nome, cor, sala, horário SIGAA, professor, pasta de materiais, avaliações [nome, tipo, data, título na Agenda]]
 const DISCIPLINAS_2026_2 = [
@@ -221,22 +221,36 @@ function semearFaculdade() {
   f.regras = { ...REGRAS_PADRAO, ...(f.regras || {}) };
   if (D.config.faculdadeSemeada === SEMENTE_FACULDADE) return;
   D.config.faculdadeSemeada = SEMENTE_FACULDADE;
-  // tira o "2º período" provisório da primeira versão
-  const prov = f.periodos.find((p) => p.nome === '2º período');
-  if (prov) {
-    f.disciplinas = f.disciplinas.filter((d) => d.periodoId !== prov.id);
-    f.periodos = f.periodos.filter((p) => p !== prov);
-    if (f.periodoAtual === prov.id) f.periodoAtual = '';
-  }
-  if (f.periodos.some((p) => p.nome === '2026.2')) { salvar(); return; }
   f.curso = f.curso || 'Ciências Econômicas';
   f.instituicao = f.instituicao || 'UFPB';
-  const p1 = { id: uid(), nome: '2026.1', inicio: '', fim: '', metas: [] };
-  const p2 = { id: uid(), nome: '2026.2', inicio: '', fim: '2026-12-06', metas: (prov && prov.metas) || [] };
-  f.periodos.push(p1, p2);
+  // tira o período provisório da primeira versão (o que tem só História, Macroeconomia, Cálculo 2 e Estatística sem código)
+  const PROVISORIAS = ['História', 'Macroeconomia', 'Cálculo 2', 'Estatística'];
+  const metasAntigas = [];
+  f.periodos.filter((p) => {
+    const ds = discsDoPeriodo(p.id);
+    return p.nome === '2º período' || (ds.length && ds.every((d) => !d.codigo && PROVISORIAS.includes(d.nome)));
+  }).forEach((prov) => {
+    metasAntigas.push(...(prov.metas || []));
+    discsDoPeriodo(prov.id).forEach((d) => (d.avaliacoes || []).forEach((a) => { a.agendaId = ''; }));
+    f.disciplinas = f.disciplinas.filter((d) => d.periodoId !== prov.id);
+    f.periodos = f.periodos.filter((p) => p !== prov);
+  });
+  const acharPeriodo = (nome) => {
+    let p = f.periodos.find((x) => x.nome.replace(/\D/g, '') === nome.replace(/\D/g, ''));
+    if (!p) { p = { id: uid(), nome, inicio: '', fim: '', metas: [] }; f.periodos.push(p); }
+    return p;
+  };
+  const p1 = acharPeriodo('2026.1');
+  const p2 = acharPeriodo('2026.2');
+  p2.metas = [...(p2.metas || []), ...metasAntigas.filter((m) => !(p2.metas || []).some((x) => x.texto === m.texto))];
+  f.periodos.sort((a, b) => a.nome.localeCompare(b.nome));
   f.periodoAtual = p2.id;
-  DISCIPLINAS_2026_1.forEach(([codigo, nome]) => f.disciplinas.push(novaDisciplinaBase({ periodoId: p1.id, codigo, nome, cor: '#d9cdef' })));
+  const existe = (pid, codigo, nome) => f.disciplinas.some((d) => d.periodoId === pid && (d.codigo === codigo || semAcento(d.nome) === semAcento(nome)));
+  DISCIPLINAS_2026_1.forEach(([codigo, nome]) => {
+    if (!existe(p1.id, codigo, nome)) f.disciplinas.push(novaDisciplinaBase({ periodoId: p1.id, codigo, nome, cor: '#d9cdef' }));
+  });
   DISCIPLINAS_2026_2.forEach(([codigo, nome, cor, sala, sigaa, professor, pasta, avs]) => {
+    if (existe(p2.id, codigo, nome)) return;
     const horarios = lerCodigoSigaa(sigaa) || [];
     const d = novaDisciplinaBase({ periodoId: p2.id, codigo, nome, cor, sala, professor, horarios, materiais: MATERIAIS + pasta,
       horasAula: horarios.length === 1 ? 4 : 2,
