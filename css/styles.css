@@ -899,3 +899,33 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .fac-tabela td { padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .fac-tabela td:first-child { white-space: normal; }
 .fac-bolinha { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+
+/* ---------- Sala de Ações ---------- */
+.ac-tabela td { vertical-align: top; }
+.ac-tabela tr.ac-obs td { padding-top: 0; color: var(--muted); font-size: 0.8rem; white-space: normal; border-top: none; }
+.ac-tabela tr:has(+ tr.ac-obs) td { border-bottom: none; }
+.ac-ret { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-ret.pos { color: var(--ok); }
+.ac-ret.neg { color: var(--perigo); }
+select.ac-status { width: auto; padding: 5px 8px; font-size: 0.82rem; font-weight: 700; border-radius: 999px; background: color-mix(in srgb, var(--cor) 40%, var(--surface)); }
+.ac-barras { display: flex; flex-direction: column; gap: 8px; }
+.ac-barra { display: grid; grid-template-columns: minmax(120px, 210px) 1fr 70px; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 600; }
+.ac-barra-trilho { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ac-barra-trilho span { display: block; height: 100%; border-radius: 999px; }
+.ac-barra-trilho .pos { background: color-mix(in srgb, var(--ok) 70%, var(--surface)); }
+.ac-barra-trilho .neg { background: color-mix(in srgb, var(--perigo) 65%, var(--surface)); }
+.ac-barra .ac-ret { text-align: right; }
+.ac-funil { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.ac-etapa { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 14px; background: color-mix(in srgb, var(--cor) 35%, var(--surface)); text-align: center; font-size: 0.8rem; font-weight: 700; }
+.ac-etapa strong { font-family: 'Quicksand', sans-serif; font-size: 1.5rem; }
+.ac-passos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
+.ac-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.ac-link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); color: inherit; text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.ac-link:hover { background: var(--primary-soft); color: var(--primary-strong); }
+@media (max-width: 600px) {
+  .ac-tabela tr:not(.ac-obs) > :nth-child(2) { display: none; }
+  .ac-tabela td, .ac-tabela th { padding: 7px 5px; }
+  .ac-funil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ac-barra { grid-template-columns: 1fr 64px; }
+  .ac-barra-trilho { grid-column: 1 / -1; grid-row: 2; }
+}
