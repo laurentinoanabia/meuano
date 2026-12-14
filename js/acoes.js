@@ -26,6 +26,7 @@ const TEMPORADA = [
 ];
 const REPO_SALA = 'https://github.com/laurentinoanabia/sala_de_acoes';
 const LINKS_SALA = [
+  ['📉', 'Análise técnica', 'https://laurentinoanabia.github.io/Sala_de_acoes/analise-tecnica/'],
   ['📁', 'Repositório da Sala de Ações', REPO_SALA],
   ['📋', 'Painel do Setor Básico', `${REPO_SALA}/blob/main/carteira/painel.md`],
   ['📰', 'Como fazer o Boletim Executivo', `${REPO_SALA}/blob/main/docs/boletim-executivo.md`],
@@ -226,7 +227,7 @@ VIEWS.acoes = () => {
   else corpo = abaCarteira();
   return `
     ${cabecalho('📈 Sala de Ações', `UFPB · ${esc(a.papel)}${a.coordenacao ? ` · coordenação: ${esc(a.coordenacao)}` : ''}`,
-      '<button class="btn" data-acao="novaNoticia">+ Notícia</button><button class="btn primario" data-acao="novoEventoAcoes">+ Evento</button>')}
+      '<a class="btn" href="https://laurentinoanabia.github.io/Sala_de_acoes/analise-tecnica/" target="_blank" rel="noopener">📉 Análise técnica</a><button class="btn" data-acao="novaNoticia">+ Notícia</button><button class="btn primario" data-acao="novoEventoAcoes">+ Evento</button>')}
     <section class="stats">
       ${stat('🏭', a.empresas.length, 'empresas no Setor Básico')}
       ${stat('📊', fmtPct(media), 'retorno médio no ano')}

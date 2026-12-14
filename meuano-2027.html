@@ -1112,6 +1112,7 @@ function dadosPadrao() {
       ultimoBackup: '',
       agendaSemeada: '',
       faculdadeSemeada: '',
+      sigaaAplicado: '',
       acoesSemeada: '',
     },
     areas: AREAS_PADRAO.map((a) => ({ ...a, visao: '', notas: {} })),
@@ -1157,6 +1158,7 @@ function carregar() {
   if (!Array.isArray(D.agenda)) D.agenda = [];
   semearAgenda();
   semearFaculdade();
+  aplicarSigaaInicial();
   semearAcoes();
 }
 
@@ -2798,7 +2800,20 @@ function semearFaculdade() {
     d.avaliacoes.filter((a) => a.naAgenda && !a.agendaId && a.data).forEach((a) => sincronizarAgenda(a, d));
     f.disciplinas.push(d);
   });
-  if (typeof window !== 'undefined' && window.SIGAA_INICIAL) importarSigaa(window.SIGAA_INICIAL);
+  salvar();
+}
+// Notas do SIGAA embutidas na versão privada (artefato): aplica de novo sempre que o relatório mudar.
+function hashTexto(t) {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return String(h);
+}
+function aplicarSigaaInicial() {
+  if (typeof window === 'undefined' || !window.SIGAA_INICIAL) return;
+  const h = hashTexto(window.SIGAA_INICIAL);
+  if (D.config.sigaaAplicado === h) return;
+  importarSigaa(window.SIGAA_INICIAL);
+  D.config.sigaaAplicado = h;
   salvar();
 }
 
@@ -3295,6 +3310,7 @@ const TEMPORADA = [
 ];
 const REPO_SALA = 'https://github.com/laurentinoanabia/sala_de_acoes';
 const LINKS_SALA = [
+  ['📉', 'Análise técnica', 'https://laurentinoanabia.github.io/Sala_de_acoes/analise-tecnica/'],
   ['📁', 'Repositório da Sala de Ações', REPO_SALA],
   ['📋', 'Painel do Setor Básico', `${REPO_SALA}/blob/main/carteira/painel.md`],
   ['📰', 'Como fazer o Boletim Executivo', `${REPO_SALA}/blob/main/docs/boletim-executivo.md`],
@@ -3495,7 +3511,7 @@ VIEWS.acoes = () => {
   else corpo = abaCarteira();
   return `
     ${cabecalho('📈 Sala de Ações', `UFPB · ${esc(a.papel)}${a.coordenacao ? ` · coordenação: ${esc(a.coordenacao)}` : ''}`,
-      '<button class="btn" data-acao="novaNoticia">+ Notícia</button><button class="btn primario" data-acao="novoEventoAcoes">+ Evento</button>')}
+      '<a class="btn" href="https://laurentinoanabia.github.io/Sala_de_acoes/analise-tecnica/" target="_blank" rel="noopener">📉 Análise técnica</a><button class="btn" data-acao="novaNoticia">+ Notícia</button><button class="btn primario" data-acao="novoEventoAcoes">+ Evento</button>')}
     <section class="stats">
       ${stat('🏭', a.empresas.length, 'empresas no Setor Básico')}
       ${stat('📊', fmtPct(media), 'retorno médio no ano')}
@@ -4046,6 +4062,7 @@ async function restaurarDe(textoJSON) {
     D = mesclarPadrao(dadosPadrao(), dados);
     D.config.boasVindas = true;
     semearFaculdade();
+    aplicarSigaaInicial();
     semearAcoes();
     salvar();
     aplicarTema();

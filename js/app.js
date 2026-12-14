@@ -465,6 +465,7 @@ async function restaurarDe(textoJSON) {
     D = mesclarPadrao(dadosPadrao(), dados);
     D.config.boasVindas = true;
     semearFaculdade();
+    aplicarSigaaInicial();
     semearAcoes();
     salvar();
     aplicarTema();
