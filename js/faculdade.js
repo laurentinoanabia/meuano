@@ -262,7 +262,20 @@ function semearFaculdade() {
     d.avaliacoes.filter((a) => a.naAgenda && !a.agendaId && a.data).forEach((a) => sincronizarAgenda(a, d));
     f.disciplinas.push(d);
   });
-  if (typeof window !== 'undefined' && window.SIGAA_INICIAL) importarSigaa(window.SIGAA_INICIAL);
+  salvar();
+}
+// Notas do SIGAA embutidas na versão privada (artefato): aplica de novo sempre que o relatório mudar.
+function hashTexto(t) {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return String(h);
+}
+function aplicarSigaaInicial() {
+  if (typeof window === 'undefined' || !window.SIGAA_INICIAL) return;
+  const h = hashTexto(window.SIGAA_INICIAL);
+  if (D.config.sigaaAplicado === h) return;
+  importarSigaa(window.SIGAA_INICIAL);
+  D.config.sigaaAplicado = h;
   salvar();
 }
 

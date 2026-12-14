@@ -133,6 +133,7 @@ function dadosPadrao() {
       ultimoBackup: '',
       agendaSemeada: '',
       faculdadeSemeada: '',
+      sigaaAplicado: '',
       acoesSemeada: '',
     },
     areas: AREAS_PADRAO.map((a) => ({ ...a, visao: '', notas: {} })),
@@ -178,6 +179,7 @@ function carregar() {
   if (!Array.isArray(D.agenda)) D.agenda = [];
   semearAgenda();
   semearFaculdade();
+  aplicarSigaaInicial();
   semearAcoes();
 }
 
